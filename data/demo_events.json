@@ -1,0 +1,2818 @@
+﻿{
+  "start": "main_menu",
+  "stats": {
+    "self": { "label": "清醒", "value": 4, "min": 0, "max": 6 },
+    "taint": { "label": "侵入", "value": 0, "min": 0, "max": 6 },
+    "yangtao": { "label": "杨桃疑点", "value": 0, "min": 0, "max": 6 }
+  },
+  "areas": [
+    { "id": "bed", "name": "床铺", "map": "room", "kind": "room", "x": 718, "y": 404, "w": 202, "h": 260, "scene": "room_bed", "approach": [595, 425], "scene_rules": [
+      { "all_flags": ["chapter_day1", "burned_woman"], "scene": "day1_bed_after_burn" }
+    ], "thought": "床铺被炉墙烘得发热，枕边压着一道潮痕。" },
+    { "id": "wall_newspaper", "name": "墙上旧报纸", "map": "room", "kind": "office", "x": 550, "y": 191, "w": 92, "h": 62, "scene": "room_wall_newspaper", "approach": [525, 338], "thought": "纸快烂了。" },
+    { "id": "cracked_mirror", "name": "裂镜", "map": "room", "kind": "front", "x": 724, "y": 191, "w": 92, "h": 60, "scene": "room_mirror", "approach": [660, 287], "thought": "镜里有水汽。" },
+    { "id": "repair_tools", "name": "补漏工具", "map": "room", "kind": "office", "x": 304, "y": 361, "w": 86, "h": 66, "scene": "room_tools", "approach": [364, 405], "thought": "昨晚修过屋顶。" },
+    { "id": "diary", "name": "日记本", "map": "room", "kind": "office", "x": 493, "y": 261, "w": 62, "h": 42, "scene": "room_diary", "approach": [492, 352], "hidden_if": "has_diary", "thought": "别忘了日记。" },
+    { "id": "basin", "name": "漏水盆", "map": "room", "kind": "front", "x": 266, "y": 479, "w": 66, "h": 58, "scene": "room_basin", "approach": [340, 472], "thought": "一滴，两滴。" },
+    { "id": "raincoat", "name": "雨衣", "map": "room", "kind": "front", "x": 220, "y": 343, "w": 54, "h": 146, "scene": "room_raincoat", "approach": [295, 382], "hidden_if": "has_raincoat", "thought": "夜里有雨。" },
+    { "id": "furnace_key", "name": "炉房钥匙", "map": "room", "kind": "office", "x": 521, "y": 273, "w": 42, "h": 36, "scene": "room_key", "approach": [520, 352], "hidden_if": "has_furnace_key", "thought": "钥匙别落。" },
+    { "name": "白班送尸单", "map": "room", "kind": "office", "x": 550, "y": 274, "w": 44, "h": 34, "scene": "day1_delivery_note", "approach": [550, 352], "visible_if": "chapter_day1", "thought": "谁把单子塞进来的？" },
+    { "name": "房门", "map": "room", "kind": "front", "x": 469, "y": 616, "w": 140, "h": 74, "scene": "to_corridor", "auto_to": "explore_corridor", "approach": [469, 548] },
+
+    { "name": "耳房门", "map": "corridor", "kind": "room", "x": 158, "y": 444, "w": 102, "h": 130, "segment": [[124, 504], [184, 519]], "thickness": 10, "scene": "to_room", "auto_to": "explore_room_from_corridor", "auto_distance": 8, "approach": [204, 491], "scene_rules": [
+      { "flag": "chapter_day1", "scene": "explore_room_day1_from_corridor" }
+    ] },
+    { "name": "通往花园的门", "map": "corridor", "kind": "front", "x": 900, "y": 331, "w": 112, "h": 174, "segment": [[884, 305], [934, 284]], "thickness": 14, "scene": "to_garden", "auto_to": "explore_garden", "auto_distance": 14, "approach": [878, 310], "scene_rules": [
+      { "all_flags": ["rain_memory_office_key"], "missing_flags": ["wearing_raincoat"], "scene": "explore_garden_uncovered" },
+      { "missing_flag": "wearing_raincoat", "scene": "garden_no_raincoat_entry" }
+    ] },
+    { "name": "留言墙", "map": "corridor", "kind": "office", "x": 392, "y": 268, "w": 168, "h": 76, "scene": "corridor_message_wall", "approach": [390, 364], "scene_rules": [
+      { "flag": "revealed_absent_name", "scene": "corridor_message_wall_revealed" }
+    ], "thought": "墙上密密麻麻都是名字。" },
+    { "name": "值班表", "map": "corridor", "kind": "office", "x": 539, "y": 239, "w": 98, "h": 68, "scene": "corridor_roster", "approach": [540, 340] },
+    { "name": "交班簿", "map": "corridor", "kind": "office", "x": 441, "y": 360, "w": 124, "h": 50, "scene": "corridor_handover", "approach": [442, 430], "scene_rules": [
+      { "flag": "signed_absent_name", "scene": "corridor_handover_forged_signed" },
+      { "flag": "signed_handover", "scene": "corridor_handover_signed" },
+      { "all_flags": ["adjusted_furnace"], "missing_flags": ["signed_handover"], "scene": "corridor_handover_after_furnace_touch" },
+      { "flag": "checked_handover", "scene": "corridor_handover_unsigned_repeat" }
+    ] },
+
+    { "name": "回宿舍走廊", "map": "garden", "kind": "dorm", "x": 153, "y": 406, "w": 96, "h": 142, "segment": [[118, 445], [191, 462]], "thickness": 14, "scene": "to_corridor_from_garden", "auto_to": "explore_corridor_from_garden", "auto_distance": 14, "approach": [205, 457] },
+    { "name": "杨桃树", "map": "garden", "kind": "front", "x": 536, "y": 340, "w": 166, "h": 176, "scene": "garden_tree_desc", "approach": [531, 455], "thought": "果子砸在石地上。" },
+    { "name": "小水池", "map": "garden", "kind": "front", "x": 348, "y": 245, "w": 138, "h": 98, "scene": "garden_pond_desc", "approach": [356, 329], "scene_rules": [
+      { "flag": "garden_rain_touched", "scene": "garden_pond_rain_touched" }
+    ], "thought": "池面上全是细雨。" },
+    { "name": "湿长椅", "map": "garden", "kind": "front", "x": 680, "y": 430, "w": 108, "h": 62, "scene": "garden_bench_desc", "approach": [615, 450], "thought": "长椅还带着体温吗。" },
+    { "name": "排水沟", "map": "garden", "kind": "office", "x": 710, "y": 450, "w": 96, "h": 210, "segment": [[676, 360], [748, 542]], "thickness": 18, "scene": "garden_drain_desc", "approach": [664, 455], "scene_rules": [
+      { "flag": "garden_rain_touched", "scene": "garden_drain_rain_touched" }
+    ], "thought": "沟水朝炉房方向走。" },
+    { "name": "园路出口", "map": "garden", "kind": "front", "x": 924, "y": 308, "w": 93, "h": 176, "segment": [[892, 289], [956, 286]], "thickness": 14, "scene": "to_junction", "auto_to": "explore_junction", "auto_distance": 14, "approach": [885, 294] },
+
+    { "name": "回小花园", "map": "junction", "kind": "front", "x": 117, "y": 438, "w": 105, "h": 150, "scene": "to_garden_from_junction", "auto_to": "explore_garden_from_junction", "approach": [204, 438], "scene_rules": [
+      { "all_flags": ["rain_memory_office_key"], "missing_flags": ["wearing_raincoat"], "scene": "explore_garden_from_junction_uncovered" },
+      { "missing_flag": "wearing_raincoat", "scene": "garden_no_raincoat_from_junction" }
+    ] },
+    { "name": "锈路牌", "map": "junction", "kind": "office", "x": 385, "y": 303, "w": 62, "h": 92, "scene": "junction_sign_desc", "approach": [430, 383], "thought": "箭头被水打得发黑。" },
+    { "name": "积水脚印", "map": "junction", "kind": "front", "x": 583, "y": 454, "w": 176, "h": 78, "scene": "junction_footprints_desc", "approach": [582, 518], "scene_rules": [
+      { "flag": "linked_absent_footprints", "scene": "junction_footprints_absent_repeat" },
+      { "all_flags": ["signed_absent_name", "revealed_absent_name"], "scene": "junction_footprints_absent_name" },
+      { "flag": "checked_footprints", "scene": "junction_footprints_repeat" }
+    ], "thought": "有人刚走过。" },
+    { "name": "办公楼门", "map": "junction", "kind": "office", "x": 726, "y": 243, "w": 116, "h": 148, "scene": "to_office1", "auto_to": "explore_office1", "approach": [711, 356] },
+    { "name": "焚化厅铁门", "map": "junction", "kind": "furnace", "x": 917, "y": 441, "w": 134, "h": 166, "scene": "to_furnace", "auto_to": "explore_furnace", "auto_distance": 18, "approach": [840, 458], "scene_rules": [
+      { "flag": "chapter_day1", "scene": "explore_furnace_day1" }
+    ] },
+
+    { "name": "办公楼门口", "map": "office1", "kind": "front", "x": 128, "y": 469, "w": 109, "h": 143, "scene": "to_junction_from_office", "auto_to": "explore_junction_from_office", "approach": [222, 469] },
+    { "name": "大办公室", "map": "office1", "kind": "office", "x": 393, "y": 252, "w": 102, "h": 145, "scene": "to_common_office", "auto_to": "explore_common_office", "auto_distance": 38, "approach": [428, 347] },
+    { "name": "欧阳办公室", "map": "office1", "kind": "office", "x": 748, "y": 219, "w": 111, "h": 144, "scene": "ouyang_door_locked", "approach": [748, 339] },
+    { "name": "楼梯", "map": "office1", "kind": "dorm", "x": 866, "y": 448, "w": 180, "h": 180, "segment": [[804, 433], [944, 502]], "thickness": 20, "scene": "to_office2", "auto_to": "explore_office2", "auto_distance": 12, "approach": [866, 452] },
+
+    { "name": "办公室门", "map": "common_office", "kind": "front", "x": 144, "y": 476, "w": 104, "h": 146, "scene": "to_office1_from_common", "auto_to": "explore_office1_from_common", "approach": [238, 474] },
+    { "name": "排班钉板", "map": "common_office", "kind": "office", "x": 248, "y": 241, "w": 104, "h": 112, "scene": "common_roster_board", "approach": [298, 359], "thought": "纸钉得太密。" },
+    { "name": "公用电话", "map": "common_office", "kind": "front", "x": 675, "y": 352, "w": 92, "h": 58, "scene": "common_phone", "approach": [603, 384], "thought": "线还连着。" },
+    { "name": "湿账本", "map": "common_office", "kind": "office", "x": 653, "y": 497, "w": 128, "h": 68, "scene": "common_ledger", "approach": [536, 472], "thought": "账本不能湿。" },
+    { "name": "茶杯排", "map": "common_office", "kind": "front", "x": 323, "y": 347, "w": 115, "h": 76, "scene": "common_cups", "approach": [431, 373], "thought": "杯底一圈水。" },
+    { "name": "窗台下的湿痕", "map": "common_office", "kind": "office", "x": 566, "y": 254, "w": 126, "h": 68, "scene": "common_office_rain_key_memory", "approach": [536, 350], "visible_if": "rain_memory_office_key", "hidden_if": "found_storage_key_from_rain_memory", "thought": "窗台下面好像有人碰过。" },
+
+    { "name": "楼梯下行", "map": "office2", "kind": "dorm", "x": 552, "y": 550, "w": 220, "h": 120, "segment": [[486, 535], [648, 572]], "thickness": 18, "scene": "to_office1_from_office2", "auto_to": "explore_office1_from_stairs", "auto_distance": 12, "approach": [568, 540] },
+    { "name": "二楼窗", "map": "office2", "kind": "front", "x": 534, "y": 198, "w": 172, "h": 99, "scene": "office2_window_desc", "approach": [534, 318], "thought": "能看到炉房顶。" },
+    { "name": "杂物间", "map": "office2", "kind": "room", "x": 181, "y": 269, "w": 120, "h": 175, "scene": "storage_locked", "approach": [275, 355], "scene_rules": [
+      { "flag": "has_storage_key", "scene": "storage_unlocked" }
+    ] },
+    { "name": "档案室", "map": "office2", "kind": "office", "x": 788, "y": 270, "w": 115, "h": 173, "scene": "archive_locked", "approach": [691, 355] },
+
+    { "name": "回岔路口", "map": "furnace", "kind": "front", "x": 116, "y": 368, "w": 116, "h": 198, "segment": [[84, 424], [170, 462]], "thickness": 22, "scene": "to_junction_from_furnace", "auto_to": "explore_junction_from_furnace", "auto_distance": 22, "approach": [186, 420] },
+    { "name": "焚化炉", "map": "furnace", "kind": "furnace", "x": 365, "y": 255, "w": 222, "h": 245, "scene": "furnace_before", "approach": [420, 416], "scene_rules": [
+      { "flag": "chapter_day1", "scene": "day1_furnace_idle" },
+      { "flag": "roof_broken", "scene": "furnace_after_roof" },
+      { "missing_flag": "signed_handover", "scene": "furnace_unsigned_block" },
+      { "flag": "body_loaded", "scene": "furnace_ready_to_start" }
+    ], "requires_items": ["炉房钥匙"], "missing_text": "炉门锁着。钥匙应该在耳房。", "thought": "炉子还热着。" },
+    { "name": "棚顶破口", "map": "furnace", "kind": "front", "x": 520, "y": 116, "w": 106, "h": 52, "scene": "roof_hole_desc", "visible_if": "roof_broken", "hidden_if": "chapter_day1", "scene_rules": [
+      { "flag": "wearing_raincoat", "scene": "roof_hole_with_raincoat" }
+    ] },
+    { "name": "停尸台", "map": "furnace", "kind": "room", "x": 783, "y": 317, "w": 278, "h": 166, "scene": "mortuary_table", "approach": [615, 401], "scene_rules": [
+      { "flag": "body_uncovered", "scene": "mortuary_table_uncovered" },
+      { "missing_flag": "signed_handover", "scene": "mortuary_unsigned_block" }
+    ], "hidden_if": "body_loaded", "hidden_if_any": ["chapter_day1"] },
+    { "name": "炉温表", "map": "furnace", "kind": "office", "x": 502, "y": 225, "w": 36, "h": 42, "scene": "furnace_heat_check", "approach": [560, 300], "scene_rules": [
+      { "all_flags": ["roof_broken", "started_with_unstable_fire"], "scene": "furnace_heat_after_overfire" },
+      { "flag": "roof_broken", "scene": "furnace_heat_after_accident" },
+      { "flag": "furnace_stable", "scene": "furnace_heat_stable" }
+    ], "hidden_if_any": ["chapter_day1"] },
+    { "name": "进气风门", "map": "furnace", "kind": "furnace", "x": 502, "y": 279, "w": 36, "h": 54, "scene": "furnace_damper_unread", "approach": [560, 336], "scene_rules": [
+      { "flag": "checked_furnace_heat", "scene": "furnace_damper" }
+    ], "hidden_if_any": ["furnace_stable", "chapter_day1", "roof_broken"], "thought": "手柄卡在很开的位置。" },
+    { "name": "水盆和工具", "map": "furnace", "kind": "office", "x": 863, "y": 496, "w": 177, "h": 130, "scene": "tools_desc", "approach": [735, 505], "scene_rules": [
+      { "flag": "chapter_day1", "scene": "day1_tools" },
+      { "missing_flag": "signed_handover", "scene": "tools_unsigned_block" }
+    ] },
+    { "name": "炉房排水沟", "map": "furnace", "kind": "front", "x": 414, "y": 522, "w": 424, "h": 116, "segment": [[218, 478], [597, 565]], "thickness": 18, "scene": "furnace_drain_desc", "approach": [438, 516], "thought": "雨水混着灰往外排。" },
+    { "name": "白布下的男尸", "map": "furnace", "kind": "room", "x": 783, "y": 317, "w": 278, "h": 166, "scene": "day1_male_body", "approach": [615, 401], "visible_if": "chapter_day1", "scene_rules": [
+      { "flag": "took_gold_tooth", "scene": "day1_male_body_after_tooth" },
+      { "flag": "resisted_gold_tooth", "scene": "day1_male_body_after_resist" }
+    ], "thought": "这不是昨夜那具尸体。" }
+  ],
+  "npcs": [
+    { "name": "小吴", "map": "corridor", "x": 290, "y": 456, "w": 78, "h": 70, "scene": "npc_dorm_worker", "repeat_scene": "npc_dorm_worker_repeat", "talked_flag": "talked_dorm_worker", "hidden_if": "chapter_day1" },
+    { "name": "清洁阿姨", "map": "garden", "x": 375, "y": 367, "w": 70, "h": 70, "scene": "npc_cleaner", "scene_rules": [
+      { "all_flags": ["garden_rain_touched", "wearing_raincoat"], "scene": "npc_cleaner_coat_late" },
+      { "missing_flag": "wearing_raincoat", "scene": "npc_cleaner_no_coat" },
+      { "flag": "wearing_raincoat", "scene": "npc_cleaner_coated" }
+    ], "repeat_scene": "npc_cleaner_repeat", "repeat_state": { "scene_rules": [
+      { "missing_flag": "wearing_raincoat", "scene": "npc_cleaner_no_coat_repeat" },
+      { "flag": "wearing_raincoat", "scene": "npc_cleaner_coated" }
+    ] }, "talked_flag": "talked_cleaner" },
+    { "name": "欧阳", "map": "garden", "x": 614, "y": 431, "w": 70, "h": 70, "scene": "npc_ouyang", "repeat_scene": "npc_ouyang_repeat", "talked_flag": "talked_ouyang", "visible_if": "ouyang_in_garden", "hidden_if_any": ["ouyang_left", "roof_broken", "chapter_day1"] },
+    { "name": "欧阳", "map": "office1", "x": 670, "y": 355, "w": 70, "h": 70, "scene": "npc_ouyang_office", "visible_if": "ouyang_left", "hidden_if": "roof_broken", "hidden_if_any": ["chapter_day1"], "scene_rules": [
+      { "all_flags": ["signed_absent_name", "linked_absent_footprints"], "scene": "npc_ouyang_office_absent_trail" },
+      { "flag": "signed_absent_name", "scene": "npc_ouyang_office_forged" }
+    ] },
+    { "name": "档案员", "map": "office2", "x": 650, "y": 388, "w": 70, "h": 70, "scene": "npc_archivist", "repeat_scene": "npc_archivist_repeat", "talked_flag": "talked_archivist", "approach": [590, 388] },
+    { "name": "老张", "map": "furnace", "x": 520, "y": 430, "w": 78, "h": 70, "scene": "npc_furnace_worker_unsigned", "scene_rules": [
+      { "flag": "zhang_saw_absent_name", "scene": "npc_furnace_worker_forged_discovered_repeat" },
+      { "all_flags": ["adjusted_furnace"], "missing_flags": ["signed_handover"], "scene": "npc_furnace_worker_after_adjustment" },
+      { "flag": "talked_furnace_worker_forged", "scene": "npc_furnace_worker_forged_repeat" },
+      { "flag": "signed_absent_name", "scene": "npc_furnace_worker_forged" },
+      { "flag": "talked_furnace_worker_signed", "scene": "npc_furnace_worker_signed_repeat" },
+      { "flag": "signed_handover", "scene": "npc_furnace_worker_signed" },
+      { "flag": "talked_furnace_worker_unsigned", "scene": "npc_furnace_worker_unsigned_repeat" }
+    ], "hidden_if_any": ["roof_broken", "furnace_worker_left", "chapter_day1"] },
+    { "name": "欧阳", "map": "furnace", "x": 525, "y": 430, "w": 70, "h": 70, "scene": "accident_ouyang", "visible_if": "roof_broken", "hidden_if": "chapter_day1", "scene_rules": [
+      { "flag": "started_with_unstable_fire", "scene": "accident_ouyang_unstable" }
+    ] },
+    { "name": "老张", "map": "furnace", "x": 470, "y": 456, "w": 78, "h": 70, "scene": "accident_furnace_worker", "visible_if": "roof_broken", "hidden_if": "chapter_day1" },
+    { "name": "清洁阿姨", "map": "furnace", "x": 688, "y": 478, "w": 70, "h": 70, "scene": "accident_cleaner", "visible_if": "roof_broken", "hidden_if": "chapter_day1", "scene_rules": [
+      { "flag": "wearing_raincoat", "scene": "accident_cleaner_coated" }
+    ] },
+    { "name": "死者姐姐", "map": "furnace", "x": 711, "y": 428, "w": 78, "h": 70, "scene": "day1_family_arrives", "visible_if": "day1_family_waiting", "hidden_if": "day1_family_left" },
+    { "name": "欧阳", "map": "furnace", "x": 528, "y": 452, "w": 70, "h": 70, "scene": "day1_ouyang_after_family", "visible_if": "day1_family_left", "scene_rules": [
+      { "flag": "day1_order_received", "scene": "day1_ouyang_repeat" },
+      { "flag": "returned_gold_tooth", "scene": "day1_ouyang_returned_tooth" }
+    ] }
+  ],
+  "scenes": {
+    "main_menu": {
+      "mode": "menu",
+      "title": "镜中情人",
+      "body": []
+    },
+    "opening": {
+      "mode": "black",
+      "title": "序章：雨还在",
+      "duration": 4.6,
+      "next": "opening_shift_call",
+      "skip_to": "explore_room",
+      "body": [
+        "雨还在。",
+        "大雨停歇后的第十五年，浮城仍旧潮湿。",
+        "这里的人出门带伞，睡前写日记。",
+        "不是为了记住日子，是为了记住自己。"
+      ]
+    },
+    "opening_shift_call": {
+      "mode": "black",
+      "title": "门外",
+      "duration": 5.2,
+      "next": "explore_room",
+      "skip_to": "explore_room",
+      "body": [
+        "门外先是敲墙。两下，很轻。",
+        "老张压低声音：“李谦平，醒着没？帮我顶一夜。”",
+        "“就一夜。明早请你吃粉。”",
+        "脚步声往走廊那头挪开，像怕他真的开门。"
+      ]
+    },
+    "explore_room": {
+      "mode": "explore",
+      "map": "room",
+      "spawn": [520, 455],
+      "title": "李谦平耳房",
+      "body": [],
+      "hint": "墙后有炉子的热，门外有人催。屋里有些东西像昨晚留下的。"
+    },
+    "explore_room_from_corridor": {
+      "mode": "explore",
+      "map": "room",
+      "spawn": [469, 545],
+      "title": "李谦平耳房",
+      "body": [],
+      "hint": "搪瓷盆还在接水。墙后炉热隔着一层潮气。"
+    },
+    "explore_room_day1": {
+      "mode": "explore",
+      "map": "room",
+      "spawn": [520, 455],
+      "title": "李谦平耳房 / 次日清晨",
+      "body": [],
+      "hint": "门缝下塞进来一张白班送尸单。床边和昨夜已经不一样了。"
+    },
+    "explore_room_day1_from_corridor": {
+      "mode": "explore",
+      "map": "room",
+      "spawn": [469, 545],
+      "title": "李谦平耳房 / 次日清晨",
+      "body": [],
+      "hint": "送尸单仍在桌边。昨夜的事没有因为天亮就消失。"
+    },
+    "explore_corridor": {
+      "mode": "explore",
+      "map": "corridor",
+      "spawn": [242, 466],
+      "title": "宿舍楼后侧走廊",
+      "body": [],
+      "hint": "耳房门合在身后。沿着有顶的走廊往前，是花园的雨。"
+    },
+    "explore_corridor_from_garden": {
+      "mode": "explore",
+      "map": "corridor",
+      "spawn": [850, 331],
+      "title": "宿舍楼后侧走廊",
+      "body": [],
+      "hint": "雨被挡在门外，纸页和职工的声音重新近起来。"
+    },
+    "explore_garden": {
+      "mode": "explore",
+      "map": "garden",
+      "spawn": [224, 452],
+      "title": "小花园",
+      "body": [],
+      "flags": { "ouyang_in_garden": true },
+      "hint": "石路绕着一棵杨桃树。右侧出口外，才是通往办公楼和炉房的路。"
+    },
+    "explore_garden_uncovered": {
+      "mode": "explore",
+      "map": "garden",
+      "spawn": [224, 452],
+      "title": "小花园",
+      "body": [],
+      "flags": { "ouyang_in_garden": true, "garden_rain_touched": true },
+      "hint": "雨点落进后颈，凉意贴着皮肤往里钻。树边有人在看你。"
+    },
+    "explore_garden_from_junction": {
+      "mode": "explore",
+      "map": "garden",
+      "spawn": [858, 329],
+      "title": "小花园",
+      "body": [],
+      "flags": { "ouyang_in_garden": true },
+      "hint": "从园门进来，树冠先挡住了走廊的灯。"
+    },
+    "explore_garden_from_junction_uncovered": {
+      "mode": "explore",
+      "map": "garden",
+      "spawn": [858, 329],
+      "title": "小花园",
+      "body": [],
+      "flags": { "ouyang_in_garden": true, "garden_rain_touched": true },
+      "hint": "从岔路回来的一段没有遮挡，雨已经沾上头发和领口。"
+    },
+    "garden_no_raincoat_entry": {
+      "mode": "event",
+      "map": "garden",
+      "spawn": [224, 452],
+      "title": "小花园 / 细雨",
+      "flags": { "ouyang_in_garden": true, "garden_rain_touched": true, "ignored_raincoat_warning": true, "rain_memory_office_key": true },
+      "body": [
+        "旁白：李谦平从走廊出来，屋檐在身后断开。小花园的树冠压得很低，雨线细得像灰。",
+        "雨很细，细到不像雨。",
+        "它从领口钻进去，贴着脊梁往下滑。李谦平停了一下。",
+        "感觉脑里有东西在钻。",
+        "一只湿手掀开窗帘。",
+        "钥匙没有落地，被塞进窗台下面。",
+        "有人说：“别让欧阳看见。”"
+      ],
+      "choices": [
+        { "text": "站稳，继续往树下走", "close": true, "bubble": "这不是惩罚。更像有人把一截记忆塞进你身上。" }
+      ]
+    },
+    "garden_no_raincoat_from_junction": {
+      "mode": "event",
+      "map": "garden",
+      "spawn": [858, 329],
+      "title": "小花园 / 细雨",
+      "flags": { "ouyang_in_garden": true, "garden_rain_touched": true, "ignored_raincoat_warning": true, "rain_memory_office_key": true },
+      "body": [
+        "旁白：从岔路折回时，李谦平站在园门下。门框挡不住树冠间漏下来的雨。",
+        "从岔路折回小花园时，雨正好从树冠空处落下来。",
+        "李谦平抬手挡了一下，水已经沿着袖口钻进去。",
+        "感觉脑里有东西在钻。",
+        "一只湿手掀开窗帘。",
+        "钥匙没有落地，被塞进窗台下面。",
+        "有人说：“别让欧阳看见。”"
+      ],
+      "choices": [
+        { "text": "扶住门柱，继续走", "close": true, "bubble": "那段记忆停在办公楼的窗台下。" }
+      ]
+    },
+    "explore_junction": {
+      "mode": "explore",
+      "map": "junction",
+      "spawn": [204, 438],
+      "title": "岔路口",
+      "body": [],
+      "hint": "办公楼门在雨里亮着，焚化厅的铁门在另一侧发热。"
+    },
+    "explore_junction_from_office": {
+      "mode": "explore",
+      "map": "junction",
+      "spawn": [711, 363],
+      "title": "岔路口",
+      "body": [],
+      "hint": "你站在办公楼外。小花园在左边，焚化厅在下方那条暗路尽头。"
+    },
+    "explore_junction_from_furnace": {
+      "mode": "explore",
+      "map": "junction",
+      "spawn": [812, 458],
+      "title": "岔路口",
+      "body": [],
+      "hint": "你站在焚化厅外。办公楼亮着白灯，小花园的雨声在左边。"
+    },
+    "explore_office1": {
+      "mode": "explore",
+      "map": "office1",
+      "spawn": [222, 469],
+      "title": "办公楼一层",
+      "body": [],
+      "hint": "先是大办公室，往右是欧阳办公室，尽头有楼梯。"
+    },
+    "explore_office1_from_common": {
+      "mode": "explore",
+      "map": "office1",
+      "spawn": [428, 358],
+      "title": "办公楼一层",
+      "body": [],
+      "hint": "你站在大办公室门外。右边是欧阳办公室，走廊尽头是楼梯。"
+    },
+    "explore_office1_from_stairs": {
+      "mode": "explore",
+      "map": "office1",
+      "spawn": [866, 452],
+      "title": "办公楼一层",
+      "body": [],
+      "hint": "你站在楼梯口。左边是大办公室，右边是欧阳办公室。"
+    },
+    "explore_common_office": {
+      "mode": "explore",
+      "map": "common_office",
+      "spawn": [238, 474],
+      "title": "大办公室",
+      "body": [],
+      "hint": "这里是大家白天待的房间。桌上、墙上、电话旁都有东西。"
+    },
+    "explore_office2": {
+      "mode": "explore",
+      "map": "office2",
+      "spawn": [568, 540],
+      "title": "办公楼二层",
+      "body": [],
+      "hint": "杂物间和档案室都锁着，窗外能看见焚化厅棚顶。"
+    },
+    "explore_furnace": {
+      "mode": "explore",
+      "map": "furnace",
+      "spawn": [192, 398],
+      "title": "焚化厅",
+      "body": [],
+      "hint": "门外是岔路的雨。门内侧就是炉体，轨道通向右侧盖着白布的停尸台。老张站在空地上。"
+    },
+    "explore_furnace_after_roof": {
+      "mode": "explore",
+      "map": "furnace",
+      "spawn": [532, 438],
+      "title": "焚化厅 / 棚顶破裂",
+      "body": [],
+      "hint": "棚顶破了，雨灌进来。欧阳、老张和清洁阿姨都赶回来了。"
+    },
+    "explore_furnace_day1": {
+      "mode": "explore",
+      "map": "furnace",
+      "spawn": [192, 398],
+      "title": "焚化厅 / 次日白班送尸",
+      "body": [],
+      "hint": "破口临时蒙了油布。停尸台上换成一具男尸，家属还在追悼厅等。"
+    },
+    "room_bed": {
+      "mode": "event",
+      "title": "床铺",
+      "body": [
+        "这张床紧贴炉墙，冬天不用加被，夏天也躲不开热。",
+        "床单晒不干，总有一点潮；枕边留着李谦平睡出来的凹痕，也留着昨夜漏水后没有擦净的印子。",
+        "站在床边时，墙后的炉声听起来更像呼吸。"
+      ],
+      "choices": [
+        { "text": "躺上去", "next": "room_bed_lying", "flags": { "lying_on_bed": true } },
+        { "text": "摸一摸潮湿的床沿", "close": true, "effects": { "self": 1 }, "bubble": "木头是热的，水痕却冷。" },
+        { "text": "离开床边", "close": true }
+      ]
+    },
+    "room_bed_lying": {
+      "mode": "event",
+      "interaction": "locked",
+      "title": "床铺 / 躺下",
+      "body": [
+        "身体陷下去的一瞬间，床板发出很轻的一声响。",
+        "雨从屋顶落到盆里；炉火隔着墙翻身；两种声音一远一近，把他夹在中间。",
+        "他以前似乎也这样躺着等过一个女人。她坐在床边，头发湿着，没有回头。",
+        "那究竟是记忆，还是每场雨都会带来的同一个梦，他已经分不清了。"
+      ],
+      "choices": [
+        { "text": "摸枕头下面那处硬角", "next": "room_bed_lying_note", "hidden_if": "has_bed_note", "flags": { "lying_on_bed": true, "has_bed_note": true }, "gain_items": ["潮湿纸条"] },
+        { "text": "闭上眼，任炉声变成人声", "next": "room_bed_dream", "effects": { "taint": 1 }, "flags": { "lying_on_bed": true } },
+        { "text": "起身", "close": true, "flags": { "lying_on_bed": false } }
+      ]
+    },
+    "room_bed_lying_note": {
+      "mode": "event",
+      "title": "床铺 / 枕下",
+      "body": [
+        "枕头底下压着一张潮湿纸条。李谦平不用坐起来，就能摸出纸边黏着一点炉灰。",
+        "纸上只有半句话还能辨认：二号炉今晚别推太快。",
+        "后半句被水吃掉了。他忽然想，过去是不是也这样：留下来的从来只有警告，留下警告的人却不在了。"
+      ],
+      "choices": [
+        { "text": "把纸条收入背包，继续躺着", "next": "room_bed_dream", "flags": { "lying_on_bed": true }, "bubble": "潮湿纸条进了背包。" },
+        { "text": "攥着纸条起身", "close": true, "flags": { "lying_on_bed": false }, "bubble": "潮湿纸条进了背包。" }
+      ]
+    },
+    "room_bed_dream": {
+      "mode": "event",
+      "interaction": "locked",
+      "title": "床铺 / 炉墙后的声音",
+      "body": [
+        "女人说过什么？别烧，还是快一点烧？",
+        "他记得一只手，指节很白，握着一颗没有切开的青黄果子。也可能只是火光里的一段骨头。",
+        "过去不是一条路，更像盆里的雨水：滴一下，旧的脸就散开；再滴一下，另一张脸又合拢。",
+        "墙后传来一声极轻的碰撞，像有人在炉门里面翻了个身。"
+      ],
+      "choices": [
+        { "text": "试着看清那个女人的脸", "next": "room_bed_woman", "effects": { "taint": 1 }, "flags": { "lying_on_bed": true } },
+        { "text": "睁眼，起身", "close": true, "effects": { "self": 1 }, "flags": { "lying_on_bed": false } }
+      ]
+    },
+    "room_bed_woman": {
+      "mode": "event",
+      "interaction": "locked",
+      "title": "床铺 / 女人",
+      "body": [
+        "脸还没有出现，雨声先浮了上来。",
+        "她坐在床边，头发湿着，没有回头。",
+        "李谦平不知道她属于床边、炉边，还是属于某段被水泡软的日子。",
+        "盆里的水又响了一声。他睁开眼，耳房里仍然只有自己。"
+      ],
+      "choices": [
+        { "text": "起身，把那张没出现的脸压回心里", "close": true, "effects": { "taint": 1 }, "flags": { "lying_on_bed": false } },
+        { "text": "起身，记住她坐在床边", "close": true, "effects": { "self": 1 }, "flags": { "lying_on_bed": false, "remembered_bed_woman": true } }
+      ]
+    },
+    "item_bed_note": {
+      "mode": "event",
+      "title": "潮湿纸条",
+      "body": [
+        "纸条被揉得很软，边缘沾着一点灰。",
+        "上面只有半句能看清：二号炉今晚别推太快。",
+        "后面的字被水糊开了，像一小片没烧干净的烟。"
+      ],
+      "choices": [
+        { "text": "收起纸条", "close": true }
+      ]
+    },
+    "room_wall_newspaper": {
+      "mode": "event",
+      "title": "墙上旧报纸",
+      "body": [
+        "旧报纸被钉在墙上挡潮，字从水渍里浮出来。",
+        "标题写着：雨后失认人员登记办法试行。下面一行小字被霉斑吃掉，只剩“日记”“证明人”“不得冒领”。",
+        "李谦平记不起这张报纸是什么时候贴上去的。"
+      ],
+      "choices": [
+        { "text": "把边角按回墙上", "close": true, "effects": { "self": 1 } },
+        { "text": "盯着“不得冒领”看一会儿", "close": true, "effects": { "taint": 1 } }
+      ]
+    },
+    "room_mirror": {
+      "mode": "event",
+      "title": "裂镜",
+      "body": [
+        "小镜子裂了一道斜缝，挂在水盆上方。",
+        "李谦平用袖子擦开水汽。镜里的人也抬起袖子，只是慢了半拍。",
+        "他眨眼。镜里的人也眨眼。像是刚学会。"
+      ],
+      "choices": [
+        { "text": "记住这张脸", "close": true, "effects": { "self": 1 } },
+        { "text": "别再看", "close": true }
+      ]
+    },
+    "room_tools": {
+      "mode": "event",
+      "title": "补漏工具",
+      "body": [
+        "木箱里有油布、铁钩、半截麻绳，还有一把钝剪刀。",
+        "这些东西平时用来修屋顶、捆尸袋、拖坏掉的推车。用途太多，反而不像工具。"
+      ],
+      "choices": [
+        { "text": "收起半截麻绳", "close": true, "hidden_if": "has_rope", "flags": { "has_rope": true }, "gain_items": ["麻绳"], "bubble": "麻绳进了背包。" },
+        { "text": "合上木箱", "close": true }
+      ]
+    },
+    "room_diary": {
+      "mode": "event",
+      "title": "日记本",
+      "body": [
+        "日记本受潮发皱。字是李谦平自己的，横平竖直，比他这个人稳当。",
+        "傍晚那页写着：原本轮老张。老张说今晚有约会，求我替他守二号炉。我点头了吗？字写着：点了。",
+        "下面还有一行：外地女尸，记录不全。炉房钥匙在烟盒下，雨衣挂门边，走廊交班簿要签。别问太多。",
+        "浮城人写日记，不是为了日子，是为了第二天醒来还能活回自己。"
+      ],
+      "choices": [
+        { "text": "把今晚夜班记在脑子里", "close": true, "effects": { "self": 1 }, "flags": { "checked_diary": true } },
+        { "text": "把日记塞进衣袋", "close": true, "effects": { "self": 1 }, "flags": { "checked_diary": true, "has_diary": true }, "gain_items": ["日记本"] }
+      ]
+    },
+    "pocket_diary": {
+      "mode": "event",
+      "title": "随身日记",
+      "body": [
+        "李谦平翻开随身日记。纸页潮得发软，但字还能吃住墨。",
+        "浮城人写日记，不是为了文学。是怕一场雨后，醒来的那个人不认账。",
+        "他可以现在写一句，留给待会儿的自己，或者明早的自己。"
+      ],
+      "choices": [
+        { "text": "写：今晚替老张守二号炉。", "close": true, "effects": { "self": 1 }, "flags": { "wrote_shift_change": true } },
+        { "text": "写：钥匙在我身上，雨衣也在。", "close": true, "flags": { "wrote_items": true } },
+        { "text": "写：如果我淋雨，先看这一页。", "close": true, "effects": { "self": 1 }, "flags": { "wrote_rain_warning": true } },
+        { "text": "合上日记", "close": true }
+      ]
+    },
+    "room_basin": {
+      "mode": "event",
+      "interaction": "passive",
+      "title": "漏水盆",
+      "body": [
+        "搪瓷盆接着屋顶漏下来的水。",
+        "水面一震一震，映出李谦平的脸。他盯了一会儿，确认那张脸还算熟。"
+      ],
+      "choices": [
+        { "text": "别再看了", "close": true }
+      ]
+    },
+    "room_raincoat": {
+      "mode": "event",
+      "title": "雨衣",
+      "body": [
+        "雨衣挂在门边，边缘硬得像晒不干的鱼皮。",
+        "浮城人出门带伞，守炉的人多带一层雨衣。炉火不怕水，人怕。"
+      ],
+      "choices": [
+        { "text": "穿上，把领口扣好", "close": true, "flags": { "has_raincoat": true, "wearing_raincoat": true, "carrying_raincoat": false }, "gain_items": ["雨衣"], "bubble": "胶皮贴住后颈。至少雨落不到皮肤上。" },
+        { "text": "取下来搭在胳膊上", "close": true, "flags": { "has_raincoat": true, "wearing_raincoat": false, "carrying_raincoat": true }, "gain_items": ["雨衣"], "bubble": "先带着。出屋檐之前还来得及穿。" },
+        { "text": "先让它挂着", "close": true }
+      ]
+    },
+    "item_raincoat": {
+      "mode": "event",
+      "title": "雨衣",
+      "body": [
+        "折起来的时候，它只是一件带着炉灰味的胶布衣服。",
+        "穿到身上，它就是浮城人和雨之间很薄的一道规矩。"
+      ],
+      "choices": [
+        { "text": "现在穿上", "hidden_if": "wearing_raincoat", "close": true, "flags": { "wearing_raincoat": true, "carrying_raincoat": false }, "bubble": "雨帽在耳边发出轻响。" },
+        { "text": "摘下雨帽，收起雨衣", "visible_if": "wearing_raincoat", "close": true, "flags": { "wearing_raincoat": false, "carrying_raincoat": true }, "bubble": "雨声离皮肤近了一层。" },
+        { "text": "收回背包", "close": true }
+      ]
+    },
+    "room_key": {
+      "mode": "event",
+      "title": "炉房钥匙",
+      "body": [
+        "炉房钥匙压在一个空烟盒下面。",
+        "欧阳说过，钥匙和记录一样，少一样都要挨骂。"
+      ],
+      "choices": [
+        { "text": "把钥匙揣好", "close": true, "flags": { "has_furnace_key": true }, "gain_items": ["炉房钥匙"], "bubble": "钥匙在。" }
+      ]
+    },
+    "to_corridor": {
+      "mode": "event",
+      "title": "房门",
+      "body": [
+        "门一开，走廊里的潮气扑进来。",
+        "有人在远处交班：“炉温没稳……雨又来了……”",
+        "李谦平摸了摸口袋。摸到的东西不一定齐，没摸到的也不一定真丢了。"
+      ],
+      "choices": [
+        { "text": "推开门", "next": "explore_corridor" }
+      ]
+    },
+    "to_room": {
+      "mode": "event",
+      "title": "耳房门",
+      "body": [
+        "耳房门半掩着，里面传出搪瓷盆接水的声音。"
+      ],
+      "choices": [
+        { "text": "推门回耳房", "next": "explore_room" },
+        { "text": "留在走廊", "next": "explore_corridor" }
+      ]
+    },
+    "to_garden": {
+      "mode": "event",
+      "title": "走廊尽头",
+      "body": [
+        "走廊尽头的门通向外面。",
+        "雨声一下变大。中央小花园的积水泛着暗光，远处传来欧阳的声音。"
+      ],
+      "choices": [
+        { "text": "走进小花园", "next": "explore_garden" }
+      ]
+    },
+    "to_corridor_from_garden": {
+      "mode": "event",
+      "title": "宿舍楼",
+      "body": [
+        "宿舍楼后侧走廊还亮着一盏灯。"
+      ],
+      "choices": [
+        { "text": "进入走廊", "next": "explore_corridor" },
+        { "text": "留在小花园", "next": "explore_garden" }
+      ]
+    },
+    "to_junction": {
+      "mode": "event",
+      "title": "园路尽头",
+      "body": [
+        "小花园的石路在前面分开。",
+        "一边是低矮办公楼，窗里亮着白灯；另一边更暗，热气和炉灰味从那头飘过来。"
+      ],
+      "choices": [
+        { "text": "走到岔路口", "next": "explore_junction" }
+      ]
+    },
+    "to_garden_from_junction": {
+      "mode": "event",
+      "title": "回小花园",
+      "body": [
+        "杨桃树还在雨里滴水。小花园把办公楼和焚化厅的声音搅在一起。"
+      ],
+      "choices": [
+        { "text": "回到小花园", "next": "explore_garden" }
+      ]
+    },
+    "to_office1": {
+      "mode": "event",
+      "title": "往办公楼",
+      "body": [
+        "办公楼不高，门口台阶上积着一层浅水。",
+        "一楼有大办公室，右边是欧阳的办公室。楼梯在走廊尽头，通向二层。"
+      ],
+      "choices": [
+        { "text": "进入办公楼", "next": "explore_office1" }
+      ]
+    },
+    "to_junction_from_office": {
+      "mode": "event",
+      "title": "离开办公楼",
+      "body": [
+        "办公室里的纸味被雨气冲淡。门外是通往小花园和焚化厅的岔路。"
+      ],
+      "choices": [
+        { "text": "回到岔路口", "next": "explore_junction_from_office" }
+      ]
+    },
+    "to_common_office": {
+      "mode": "event",
+      "title": "大办公室门",
+      "body": [
+        "门没锁，里面亮着白灯。",
+        "湿纸味、茶叶味和旧木头味从门缝里挤出来。"
+      ],
+      "choices": [
+        { "text": "进入大办公室", "next": "explore_common_office" },
+        { "text": "留在走廊", "next": "explore_office1" }
+      ]
+    },
+    "to_office1_from_common": {
+      "mode": "event",
+      "title": "办公室门",
+      "body": [
+        "走廊灯比办公室冷。欧阳办公室在右边，楼梯在尽头。"
+      ],
+      "choices": [
+        { "text": "回到一层走廊", "next": "explore_office1_from_common" }
+      ]
+    },
+    "ouyang_door_locked": {
+      "mode": "event",
+      "title": "欧阳办公室",
+      "body": [
+        "门锁着。",
+        "门缝底下透出一点烟味。里面没有人说话，但账本翻页的声音像还留在房间里。"
+      ],
+      "choices": [
+        { "text": "敲一下门", "close": true, "bubble": "没人应。" },
+        { "text": "收回手", "close": true }
+      ]
+    },
+    "to_office2": {
+      "mode": "event",
+      "title": "楼梯",
+      "body": [
+        "木楼梯很窄，踩上去吱呀响。",
+        "二层比一层更暗，杂物间和档案室都在上面。"
+      ],
+      "choices": [
+        { "text": "上楼", "next": "explore_office2" }
+      ]
+    },
+    "to_office1_from_office2": {
+      "mode": "event",
+      "title": "下楼",
+      "body": [
+        "楼下传来办公室的人声。欧阳的门半掩着。"
+      ],
+      "choices": [
+        { "text": "回到一层", "next": "explore_office1_from_stairs" }
+      ]
+    },
+    "to_furnace": {
+      "mode": "event",
+      "title": "去焚化厅",
+      "body": [
+        "从小花园往右下走，灯光越来越暗，炉子的热气贴着地面涌过来。",
+        "追悼厅的哭声被甩在身后，前面只剩铁门、白雾和火。"
+      ],
+      "choices": [
+        { "text": "进入焚化厅", "next": "explore_furnace" }
+      ]
+    },
+    "to_junction_from_furnace": {
+      "mode": "event",
+      "title": "回岔路口",
+      "body": [
+        "焚化厅的铁门后面，是通往小花园和办公楼的岔路。",
+        "雨声重新盖住炉火声。"
+      ],
+      "choices": [
+        { "text": "回到岔路口", "next": "explore_junction_from_furnace" }
+      ]
+    },
+    "corridor_roster": {
+      "mode": "event",
+      "title": "值班表",
+      "body": [
+        "值班表贴在墙上，纸角卷起。",
+        "今晚二号炉原本写着老张，旁边用铅笔挤着两个小字：李代。",
+        "铅笔字歪歪扭扭，不像正式改班，像谁趁没人时先把事做成了。"
+      ],
+      "choices": [
+        { "text": "看清那两个铅笔字", "close": true, "effects": { "self": 1 }, "flags": { "checked_roster": true } },
+        { "text": "摸一下铅笔字", "close": true, "effects": { "taint": 1 }, "flags": { "noticed_roster_change": true } }
+      ]
+    },
+    "corridor_message_wall": {
+      "mode": "event",
+      "title": "留言墙",
+      "body": [
+        "值夜的人把便条、换班请求和欠下的夜宵钱都钉在这面墙上。",
+        "纸条叠着纸条，老张、欧阳、李谦平的名字都在。最下面有一角被雨气浸透，墨迹团成了黑斑。",
+        "有人在黑斑上按过手指，像是想确认它底下原来写着什么。"
+      ],
+      "choices": [
+        { "text": "看一遍熟悉的名字", "close": true, "flags": { "checked_message_wall": true }, "bubble": "都是白天会叫得出声的人。" },
+        { "text": "摸一摸那处被水泡开的名字", "next": "corridor_message_wall_reveal", "effects": { "taint": 1 }, "flags": { "checked_message_wall": true } },
+        { "text": "收回手", "close": true }
+      ]
+    },
+    "corridor_message_wall_reveal": {
+      "mode": "event",
+      "title": "留言墙",
+      "body": [
+        "指腹擦过湿纸，泡开的墨忽然收拢了一瞬。",
+        "两个字露出来：沈渡。",
+        "这不像外号，也不像被划掉的旧字。李谦平确信自己没跟叫这个名字的人交过班。"
+      ],
+      "choices": [
+        { "text": "记住：沈渡", "close": true, "flags": { "revealed_absent_name": true }, "bubble": "沈渡。墙上明明写得很清楚。" },
+        { "text": "假装没有看清", "close": true, "flags": { "revealed_absent_name": true }, "effects": { "taint": 1 }, "bubble": "那两个字仍留在脑子里。" }
+      ]
+    },
+    "corridor_message_wall_revealed": {
+      "mode": "event",
+      "title": "留言墙",
+      "body": [
+        "湿纸上的名字还在：沈渡。",
+        "它夹在老张和李谦平之间，位置自然得像一直排在这里。可李谦平想不起这个人长什么样。",
+        "旁边没有电话、宿舍号，也没有人给这张纸补上一句闲话。"
+      ],
+      "choices": [
+        { "text": "再确认一次名字", "close": true, "effects": { "self": 1 }, "bubble": "沈渡。没有认错。" },
+        { "text": "离开墙边", "close": true }
+      ]
+    },
+    "corridor_handover": {
+      "mode": "event",
+      "title": "交班簿",
+      "body": [
+        "交班簿摆在走廊木架上，纸页被翻得起毛。",
+        "上一班写着：炉温未稳，棚顶滴水，二号炉暂缓。",
+        "后面夹着一张便条：老张私事，李谦平代守。外地女尸，姓名不详，联系人空白。",
+        "空白处等着李谦平签名。签了名，这一夜就算从老张手里接过去了。"
+      ],
+      "choices": [
+        { "text": "签下李谦平", "close": true, "effects": { "self": 1 }, "flags": { "checked_handover": true, "signed_handover": true }, "bubble": "字还是我的。" },
+        { "text": "签下沈渡", "visible_if": "revealed_absent_name", "close": true, "effects": { "taint": 1 }, "flags": { "checked_handover": true, "signed_handover": true, "signed_absent_name": true }, "bubble": "笔画落下时，像有人握着你的手。" },
+        { "text": "先不签", "close": true, "flags": { "checked_handover": true } }
+      ]
+    },
+    "corridor_handover_unsigned_repeat": {
+      "mode": "event",
+      "title": "交班簿",
+      "body": [
+        "交班簿还摊在那一页。空白处没有李谦平的名字。",
+        "雨水从走廊尽头吹进来，纸页边缘轻轻翘起。老张那张便条夹在中间，像一张没烧干净的纸钱。",
+        "没签，就还不算正式接班。但焚化厅的灯已经亮了。"
+      ],
+      "choices": [
+        { "text": "现在签下李谦平", "close": true, "effects": { "self": 1 }, "flags": { "signed_handover": true }, "bubble": "这一夜落到纸上了。" },
+        { "text": "签下沈渡", "visible_if": "revealed_absent_name", "close": true, "effects": { "taint": 1 }, "flags": { "signed_handover": true, "signed_absent_name": true }, "bubble": "交接人那栏忽然不再空了。" },
+        { "text": "仍然不签", "close": true }
+      ]
+    },
+    "corridor_handover_after_furnace_touch": {
+      "mode": "event",
+      "title": "交班簿",
+      "body": [
+        "交班簿还空着，可二号炉的风门已经被人动过了。",
+        "表格旁边印着一行小字：接班前不得调整炉况。出事时，先查当夜操作者。",
+        "李谦平的指尖还留着风门手柄的热。"
+      ],
+      "choices": [
+        { "text": "签下李谦平，接下已经动过的炉子", "close": true, "effects": { "self": 1 }, "flags": { "signed_handover": true, "signed_after_adjustment": true }, "bubble": "炉子和这一页都落到了你名下。" },
+        { "text": "签下沈渡", "visible_if": "revealed_absent_name", "close": true, "effects": { "taint": 1 }, "flags": { "signed_handover": true, "signed_absent_name": true, "signed_after_adjustment": true }, "bubble": "被动过的炉子归给了一个不在名单上的人。" },
+        { "text": "仍不签，回去找老张", "close": true, "flags": { "refused_signature_after_adjustment": true } }
+      ]
+    },
+    "corridor_handover_signed": {
+      "mode": "event",
+      "title": "交班簿",
+      "body": [
+        "李谦平三个字已经落在空白处，墨迹被潮气泡得有点散。",
+        "下面还有一行小字：二号炉、外地女尸、夜班交接。",
+        "签名像一道门闩，落下以后，整本簿子都安静了。"
+      ],
+      "choices": [
+        { "text": "看自己的签名", "close": true, "effects": { "self": 1 }, "bubble": "是我的字，但轻了一点。" },
+        { "text": "翻上一页", "next": "corridor_handover_previous" },
+        { "text": "合上簿子", "close": true }
+      ]
+    },
+    "corridor_handover_forged_signed": {
+      "mode": "event",
+      "title": "交班簿",
+      "body": [
+        "交接人那一栏已经有了名字：沈渡。",
+        "字是李谦平写的，落笔的轻重却陌生。纸边沾着一点湿灰，像从留言墙一路蹭过来。",
+        "从手续上看，今晚已经有人接了班。只是那个人不该在这里。"
+      ],
+      "choices": [
+        { "text": "看清自己写下的名字", "close": true, "effects": { "taint": 1 }, "flags": { "examined_forged_signature": true }, "bubble": "沈渡。这个字已经不能擦掉了。" },
+        { "text": "翻上一页", "next": "corridor_handover_previous" },
+        { "text": "合上簿子", "close": true }
+      ]
+    },
+    "corridor_handover_previous": {
+      "mode": "event",
+      "title": "上一班记录",
+      "body": [
+        "上一页是老张的字，横画拖得很长。",
+        "他说炉温未稳，棚顶滴水，二号炉暂缓。可最后一行又补了一句：夜里如有人接班，可照常收炉。",
+        "这句补得很小，像写的人自己也不愿意承认。"
+      ],
+      "choices": [
+        { "text": "记住这句补记", "close": true, "effects": { "self": 1 }, "flags": { "noticed_zhang_late_note": true } },
+        { "text": "不再看", "close": true }
+      ]
+    },
+    "room_desc": {
+      "mode": "event",
+      "title": "李谦平耳房",
+      "body": [
+        "这间耳房在焚化炉后侧，潮得像从墙里长出来。",
+        "床、日记、一个漏水盆，几件补漏工具。这里不像家，更像单位忘了处理的一块边角。",
+        "李谦平倒不嫌。他跟死人打交道久了，觉得活人的房子才吵。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "gate_desc": {
+      "mode": "event",
+      "title": "入口门房",
+      "body": [
+        "门房靠着院墙。伞架上挂着几把没主的黑伞，水顺着伞尖滴到砖缝里。",
+        "外面的路通向浮城。雨、家属、尸车、外地人，都是从这里进来。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "memorial_desc": {
+      "mode": "event",
+      "title": "追悼厅外",
+      "body": [
+        "追悼厅里残着纸花和香灰味。白布还没撤干净，花圈上的字被潮气泡得发胀。",
+        "这里是给活人看的地方。哭声、礼数、体面，全都摆在前面。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "office_desc": {
+      "mode": "event",
+      "title": "低矮办公楼",
+      "body": [
+        "办公楼不高，墙皮潮得起泡。所长办公室、大办公室、杂物间、档案间都挤在里面。",
+        "活人的规矩在这里写清楚，死人的名字也在这里写清楚。写错哪一个，都有人来闹。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "common_office_desc": {
+      "mode": "event",
+      "title": "大办公室",
+      "body": [
+        "几张办公桌挤在一起，账本、搪瓷杯、湿伞和没吃完的冷饭都在桌上。",
+        "墙上贴着值班表和焚化流程。这里管活人的麻烦，也管死人的去处。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "common_roster_board": {
+      "mode": "event",
+      "title": "排班钉板",
+      "body": [
+        "钉板上叠着三层纸：白班、夜班、临时替班。",
+        "最上面那张被雨气泡皱了。老张的名字旁边有一枚铅笔印，像有人把笔尖在纸上停了很久。",
+        "李谦平的名字挤在旁边，小得像怕占地方。"
+      ],
+      "choices": [
+        { "text": "记住这处铅笔印", "close": true, "effects": { "self": 1 }, "flags": { "checked_common_roster": true } },
+        { "text": "把纸角抚平", "close": true }
+      ]
+    },
+    "common_phone": {
+      "mode": "event",
+      "title": "公用电话",
+      "body": [
+        "电话机黑得发亮，听筒线绕了三圈。",
+        "号码盘旁边贴着欧阳办公室、门房、焚化厅、派出所。最后一格被人用指甲刮掉，只剩半个看不清的字。"
+      ],
+      "choices": [
+        { "text": "拿起听筒听一听", "close": true, "effects": { "taint": 1 }, "bubble": "线里只有雨声。" },
+        { "text": "放回听筒", "close": true }
+      ]
+    },
+    "common_ledger": {
+      "mode": "event",
+      "title": "湿账本",
+      "body": [
+        "账本摊在桌上，墨水沿着纸纹晕开。",
+        "今晚那具外地女尸的骨灰盒编号空着，联系人空着，签收人也空着。",
+        "空格比字更刺眼。"
+      ],
+      "choices": [
+        { "text": "把空格看完", "close": true, "effects": { "self": 1 } },
+        { "text": "在心里补一个名字", "close": true, "effects": { "taint": 1 } }
+      ]
+    },
+    "common_cups": {
+      "mode": "event",
+      "title": "茶杯排",
+      "body": [
+        "一排搪瓷杯摆在窗台上，每个杯底都积着一点水。",
+        "欧阳的杯子扣着，老张的杯子空着，李谦平没有杯子。",
+        "他平时从耳房带自己的杯来，喝完又带回去。"
+      ],
+      "choices": [
+        { "text": "摸一下老张的空杯", "close": true, "effects": { "taint": 1 }, "flags": { "noticed_zhang_left_fast": true } },
+        { "text": "别碰别人的杯", "close": true, "effects": { "self": 1 } }
+      ]
+    },
+    "common_office_rain_key_memory": {
+      "mode": "event",
+      "title": "窗台下的湿痕",
+      "body": [
+        "窗台下面有一道新擦过的水痕，像有人刚把手伸进去，又匆匆抹平。",
+        "李谦平蹲下时，小花园里的那段短记忆忽然接上了这里：钥匙没有落地，被塞进窗台下面。",
+        "墙皮后面卡着一把旧铜钥匙，钥匙柄上缠着一圈褪色胶布。不是大门钥匙，更像管杂物间那种小锁。"
+      ],
+      "choices": [
+        { "text": "把钥匙收进背包", "close": true, "gain_items": ["杂物间钥匙"], "flags": { "found_storage_key_from_rain_memory": true, "has_storage_key": true }, "bubble": "这段短记忆有了下文。" },
+        { "text": "先不碰，记住位置", "close": true, "flags": { "remembered_storage_key_spot": true }, "bubble": "钥匙仍卡在窗台下。" }
+      ]
+    },
+    "ouyang_office_desc": {
+      "mode": "event",
+      "title": "欧阳办公室",
+      "body": [
+        "欧阳办公室在一楼右边，比大办公室更窄。桌上压着账本，窗台上放着一只没干透的烟灰缸。",
+        "门半掩着。里面像是随时会有人问你：记录写清楚了吗？"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "office2_window_desc": {
+      "mode": "event",
+      "title": "二楼窗",
+      "body": [
+        "窗外能看见焚化厅的铁皮棚顶。",
+        "雨水积在棚顶一角，压得铁皮微微下凹。每隔一会儿，就有一滴水从缝里落下去。",
+        "李谦平忽然觉得那滴水迟早会落到不该落的地方。"
+      ],
+      "choices": [
+        { "text": "记住棚顶漏水的位置", "close": true, "effects": { "self": 1 }, "flags": { "noticed_roof_leak": true } },
+        { "text": "离开窗边", "close": true }
+      ]
+    },
+    "storage_locked": {
+      "mode": "event",
+      "title": "杂物间",
+      "body": [
+        "杂物间锁着。",
+        "门后堆着东西，李谦平一推，里面就闷闷地响了一下。像旧花圈、破伞和空骨灰盒一起倒了半寸。"
+      ],
+      "choices": [
+        { "text": "再推一下", "close": true, "effects": { "taint": 1 }, "bubble": "门后有什么东西贴住了。" },
+        { "text": "收回手", "close": true }
+      ]
+    },
+    "storage_unlocked": {
+      "mode": "event",
+      "title": "杂物间",
+      "body": [
+        "旧铜钥匙插进去，锁芯先是卡住，随后咔哒一声松开。",
+        "门里堆着破伞、旧雨衣、空骨灰盒和几卷没用完的油布。最里面有个窗框，正对着大办公室外墙。",
+        "这不是大秘密，只是一条小小的证明：雨塞进来的短记忆，能把现实里一把钥匙找出来。"
+      ],
+      "choices": [
+        { "text": "拿一卷油布，记住这里", "close": true, "gain_items": ["旧油布"], "flags": { "opened_storage_room": true }, "bubble": "油布也许能在焚化厅派上用场。" },
+        { "text": "关上杂物间", "close": true, "flags": { "opened_storage_room": true } }
+      ]
+    },
+    "archive_locked": {
+      "mode": "event",
+      "title": "档案室",
+      "body": [
+        "档案室锁着。门上贴着纸条：非白班不得入内。",
+        "锁孔里塞着一点棉絮，像有人怕潮气钻进去，也怕什么东西从里面钻出来。"
+      ],
+      "choices": [
+        { "text": "从门缝往里看", "next": "archive_peek" },
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "archive_peek": {
+      "mode": "event",
+      "title": "档案室门缝",
+      "body": [
+        "门缝里只有柜脚和灰。",
+        "最下面一层柜门没有关紧，露出半张白纸。纸上像写着“外地女尸”，后面的字看不清。",
+        "要查，就得等有人开门，或者找到钥匙。"
+      ],
+      "choices": [
+        { "text": "记住那半张纸", "close": true, "effects": { "self": 1 }, "flags": { "peeked_archive": true } },
+        { "text": "在门口喊档案员", "close": true, "bubble": "没人应。" }
+      ]
+    },
+    "garden_tree_desc": {
+      "mode": "event",
+      "interaction": "passive",
+      "title": "杨桃树",
+      "body": [
+        "杨桃树把园路压成了左右两条。枝条低，经过时得略微偏一下头。",
+        "树下落了两个烂果，黄水被雨冲进砖缝。",
+        "李谦平记得这棵树一直在这里。谁种的，想不起来。"
+      ],
+      "choices": [
+        { "text": "继续走", "close": true }
+      ]
+    },
+    "garden_pond_desc": {
+      "mode": "event",
+      "interaction": "passive",
+      "title": "小水池",
+      "body": [
+        "池沿滑得发绿，水里泡着树叶和一小截烧过的纸。",
+        "雨点密密落下去，映出来的脸始终合不拢。",
+        "口袋里的钥匙抵着腿。炉房还等着开门。"
+      ],
+      "choices": [
+        { "text": "别再看水", "close": true }
+      ]
+    },
+    "garden_pond_rain_touched": {
+      "mode": "event",
+      "title": "小水池",
+      "body": [
+        "李谦平抹了把头发，水从指节滴进池子。",
+        "他知道自己刚从耳房出来。可这句话在脑子里慢了半拍，才接上自己的名字。",
+        "钥匙还在口袋里。日记本也在。摸到实物以后，呼吸才顺下来。"
+      ],
+      "choices": [
+        { "text": "摸着钥匙，复述今晚的班", "close": true, "effects": { "self": 1 }, "flags": { "anchored_after_garden_rain": true }, "bubble": "替老张守炉。钥匙在我这里。" },
+        { "text": "低头再看一眼水面", "close": true, "effects": { "taint": 1 }, "flags": { "followed_rain_reflection": true }, "bubble": "那张脸慢了一下才跟着抬头。" }
+      ]
+    },
+    "garden_bench_desc": {
+      "mode": "event",
+      "title": "湿长椅",
+      "body": [
+        "长椅湿透了，靠背上留着一圈烟头烫痕。",
+        "椅脚旁粘着半张糖纸，一面印着城南百货的字样。",
+        "有人刚坐过，座面中间的积水比两侧薄。"
+      ],
+      "choices": [
+        { "text": "看看糖纸背面", "close": true, "effects": { "self": 1 }, "flags": { "noticed_garden_wrapper": true }, "bubble": "背面没有字，只有一小道灰手印。" },
+        { "text": "继续往前走", "close": true }
+      ]
+    },
+    "garden_drain_desc": {
+      "mode": "event",
+      "title": "排水沟",
+      "body": [
+        "砖缝里的水全汇进这条窄沟，带着烂果、灰和一层薄油。",
+        "沟槽穿过园门下方，朝焚化厅那侧去。",
+        "水声下面混着另一种细响，像硬物偶尔刮过铁栅。"
+      ],
+      "choices": [
+        { "text": "俯身看看铁栅下卡着什么", "close": true, "effects": { "self": 1 }, "flags": { "checked_garden_drain": true }, "bubble": "一粒烧裂的果核卡在缝里。" },
+        { "text": "离开水沟", "close": true }
+      ]
+    },
+    "garden_drain_rain_touched": {
+      "mode": "event",
+      "title": "排水沟",
+      "body": [
+        "领口里的水已经淌到胸口。李谦平蹲下时，衣服凉得贴在身上。",
+        "沟边有一枚鞋印，比他的窄，鞋尖正对园门外的焚化厅。",
+        "雨还在落，印子一圈一圈地软下去。"
+      ],
+      "choices": [
+        { "text": "现在把雨衣披上", "visible_if": "has_raincoat", "close": true, "flags": { "wearing_raincoat": true, "carrying_raincoat": false }, "effects": { "self": 1 }, "bubble": "袖口已经湿了，后颈总算遮住了。" },
+        { "text": "记下鞋印的方向，继续走", "close": true, "flags": { "ignored_rain_once": true, "noticed_garden_footprint": true }, "effects": { "taint": 1 }, "bubble": "鞋印朝焚化厅去。" }
+      ]
+    },
+    "junction_sign_desc": {
+      "mode": "event",
+      "title": "锈路牌",
+      "body": [
+        "锈牌立在两座房子之间。上面的白漆只剩下几个还认得出的字：办公楼、焚化厅、追悼厅。",
+        "通往焚化厅的箭头被灰手套擦出了一块亮铁。"
+      ],
+      "choices": [
+        { "text": "看向焚化厅方向", "close": true, "bubble": "热气从那边贴地过来。" },
+        { "text": "看向办公楼方向", "close": true, "bubble": "白灯还亮着。" }
+      ]
+    },
+    "junction_footprints_desc": {
+      "mode": "event",
+      "title": "积水脚印",
+      "body": [
+        "门前的积水里压着两种鞋印。一种底纹粗，从焚化厅门口折向办公楼；另一种更浅，停在园门外。",
+        "雨已经把鞋跟冲散，再慢一点就只剩泥水。"
+      ],
+      "choices": [
+        { "text": "蹲下辨认鞋印", "check": { "stat": "self", "difficulty": 4 }, "success": "junction_footprints_guess_success", "failure": "junction_footprints_guess_failure", "flags": { "checked_footprints": true, "revealed_footprint_trail": true }, "success_effects": { "self": 1 }, "failure_effects": { "taint": 1 } },
+        { "text": "踩过去", "close": true, "effects": { "taint": 1 }, "flags": { "checked_footprints": true }, "bubble": "水漫过鞋底，脚印被你踩散了一枚。" }
+      ]
+    },
+    "junction_footprints_guess_success": {
+      "mode": "event",
+      "title": "积水脚印",
+      "body": [
+        "粗纹印里嵌着煤灰。炉房那几双胶鞋底都是这种格子纹。",
+        "脚印从焚化厅门前绕到办公楼台阶，又掉头回去。",
+        "老张刚才说他急着出门，没提去过办公室。"
+      ],
+      "choices": [
+        { "text": "记下：老张去过办公楼门口", "close": true, "effects": { "self": 1 }, "flags": { "linked_zhang_footprints": true }, "bubble": "他的鞋印回到了炉房。" },
+        { "text": "暂时不下结论", "close": true }
+      ]
+    },
+    "junction_footprints_guess_failure": {
+      "mode": "event",
+      "title": "积水脚印",
+      "body": [
+        "鞋印被雨泡得太开，边缘像一圈圈散掉的指纹。",
+        "李谦平越看越觉得每条路都有人走过：办公楼、焚化厅、小花园，甚至耳房。",
+        "他站起身时，自己的鞋印也混了进去。"
+      ],
+      "choices": [
+        { "text": "记住这摊乱水", "close": true, "flags": { "muddy_footprints": true }, "bubble": "线索被雨搅浑了。" }
+      ]
+    },
+    "junction_footprints_repeat": {
+      "mode": "event",
+      "interaction": "passive",
+      "title": "积水脚印",
+      "body": [
+        "粗纹鞋印还剩一截，停在办公楼台阶下。",
+        "再看也看不出更多了。除非问老张，或者进办公室找他来过的东西。"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "junction_footprints_absent_name": {
+      "mode": "event",
+      "title": "积水脚印",
+      "body": [
+        "园门外多了一串浅鞋印。鞋底没有煤灰，只有沟里带出来的黑水。",
+        "它从排水沟旁起，穿过这里，断在焚化厅铁门前。",
+        "李谦平刚才经过时，这条印子还不在。"
+      ],
+      "choices": [
+        { "text": "看清它停在哪里", "close": true, "effects": { "taint": 1 }, "flags": { "linked_absent_footprints": true }, "bubble": "最后一枚鞋尖贴着焚化厅门槛。" },
+        { "text": "先不踩乱它", "close": true, "effects": { "self": 1 }, "flags": { "linked_absent_footprints": true }, "bubble": "留给欧阳看。" }
+      ]
+    },
+    "junction_footprints_absent_repeat": {
+      "mode": "event",
+      "title": "积水脚印",
+      "body": [
+        "那道浅脚印已经快被雨洗掉了，只在通往焚化厅的路口还留着半枚。",
+        "留言墙上的名字、交班簿上的签名和这一枚脚印，彼此咬得太紧，已经不像偶然。"
+      ],
+      "choices": [
+        { "text": "记住：不存在的人去过焚化厅", "close": true, "effects": { "self": 1 }, "flags": { "absent_person_thread": true }, "bubble": "这事不能只当作雨水。" },
+        { "text": "离开积水", "close": true }
+      ]
+    },
+    "archive_desc": {
+      "mode": "event",
+      "title": "档案间",
+      "body": [
+        "档案柜贴着墙，柜脚泡在潮气里。焚化记录、联系人、死因、骨灰盒编号，按月份堆着。",
+        "李谦平翻到今晚那具外地女尸的登记，姓名栏空着。没有杨桃。"
+      ],
+      "choices": [
+        { "text": "记住：女尸无名", "close": true, "effects": { "self": 1 }, "flags": { "checked_archive": true } },
+        { "text": "在心里默念：杨桃", "close": true, "effects": { "taint": 1 }, "flags": { "checked_archive": true } }
+      ]
+    },
+    "furnace_unsigned_block": {
+      "mode": "event",
+      "title": "焚化炉",
+      "body": [
+        "炉门就在面前，铁皮里藏着一层闷热。",
+        "李谦平伸手之前，先想起交班簿上那块空白。没签名，这炉还悬在老张手里，也悬在他手里。",
+        "老张站在炉温表旁边，声音很低：“先把字签了。手续没落地，别碰炉门。”"
+      ],
+      "choices": [
+        { "text": "收回手", "close": true, "effects": { "self": 1 }, "bubble": "先回走廊签交班簿。" },
+        { "text": "问老张为什么这么怕签名", "next": "npc_furnace_worker_unsigned_repeat", "effects": { "taint": 1 }, "flags": { "talked_furnace_worker_unsigned": true } }
+      ]
+    },
+    "mortuary_unsigned_block": {
+      "mode": "event",
+      "title": "停尸台",
+      "body": [
+        "旁白：李谦平站在停尸台旁。右侧是白布，左侧是炉火，中间隔着一段湿冷的轨道。",
+        "白布盖着那具外地女尸，推车轮子卡在轨道旁。",
+        "李谦平刚靠近，老张就伸手拦了一下：“还没签交班簿，尸体也别动。”",
+        "他的手压在车把上，没有松。白布边缘露出一截腕牌，塑料片上只有编号，没有名字。"
+      ],
+      "choices": [
+        { "text": "掀开尸布，看她的脸", "next": "corpse_face", "flags": { "inspected_body_before_signing": true } },
+        { "text": "查看腕牌和登记纸", "next": "corpse_tag", "flags": { "inspected_body_before_signing": true } },
+        { "text": "隔着白布对她说一句话", "next": "corpse_talk", "flags": { "inspected_body_before_signing": true } },
+        { "text": "暂时离开停尸台", "close": true }
+      ]
+    },
+    "tools_unsigned_block": {
+      "mode": "event",
+      "title": "水盆和工具",
+      "body": [
+        "水盆旁边放着火钩、铁夹和一副沾灰的手套。",
+        "李谦平刚把手伸向手套，老张从炉门那头说：“先签名。动过什么，明早都得对得上。”"
+      ],
+      "choices": [
+        { "text": "不碰工具", "close": true },
+        { "text": "看一眼手套上的灰", "close": true, "effects": { "self": 1 }, "flags": { "noticed_glove_ash": true }, "bubble": "灰里有一点湿泥。" }
+      ]
+    },
+    "mortuary_table": {
+      "mode": "event",
+      "title": "停尸台",
+      "body": [
+        "旁白：停尸台靠在焚化厅右侧。炉火从左边照过来，白布的褶皱一半发黄，一半发青。",
+        "白布从头盖到脚，边缘被雨气洇出一圈深色。",
+        "推车已经扣上轨道。只要松开脚刹，它就能滑到炉门前。",
+        "腕牌露在布外，塑料片上没有写名字。"
+      ],
+      "choices": [
+        { "text": "掀开尸布，看她的脸", "next": "corpse_face" },
+        { "text": "查看腕牌和登记纸", "next": "corpse_tag" },
+        { "text": "对她说一句话", "next": "corpse_talk" },
+        { "text": "把推车推到炉口", "next": "load_body_to_furnace" },
+        { "text": "先离开停尸台", "close": true }
+      ]
+    },
+    "mortuary_table_uncovered": {
+      "mode": "event",
+      "title": "停尸台 / 尸布掀开",
+      "body": [
+        "旁白：白布被掀开后，停尸台不再像一件家具。它成了一个人最后停住的地方。",
+        "白布还停在她的下巴处。雨光落在湿发上，她的脸已经不能再被当成一个盖住的轮廓。",
+        "推车脚刹没有松，轨道一直通向炉门。"
+      ],
+      "choices": [
+        { "text": "再看她的脸", "next": "corpse_face" },
+        { "text": "把白布盖回去", "next": "mortuary_table", "flags": { "body_uncovered": false } },
+        { "text": "就这样把推车推到炉口", "next": "load_body_to_furnace" },
+        { "text": "先离开停尸台", "close": true }
+      ]
+    },
+    "corpse_face": {
+      "mode": "event",
+      "title": "女尸的脸",
+      "flags": { "body_uncovered": true },
+      "body": [
+        "旁白：李谦平弯下腰。炉火把她的颧骨照得很浅，雨光又把那点颜色擦掉。",
+        "白布被掀到下巴。女尸年纪不大，头发还粘在颊侧。",
+        "嘴角残着一线灰黑的水，像装袋前没有擦干净。",
+        "李谦平不认识她。可他把布盖回去的手停了一下。"
+      ],
+      "choices": [
+        { "text": "检索：她像不像本地人", "check": { "stat": "self", "difficulty": 5 }, "success": "corpse_face_check_success", "failure": "corpse_face_check_failure", "success_effects": { "self": 1 }, "failure_effects": { "taint": 1 } },
+        { "text": "把白布盖回去", "next": "mortuary_table", "flags": { "body_uncovered": false } }
+      ]
+    },
+    "corpse_face_check_success": {
+      "mode": "event",
+      "title": "检索成功",
+      "body": [
+        "她耳后有一小片还没洗掉的红泥。浮城院子里的泥是灰的。",
+        "装尸袋的封条也不是本所的款式，胶边印着外运站的编号。",
+        "登记纸上的“外地送来”至少这一句没有撒谎。"
+      ],
+      "choices": [
+        { "text": "回到停尸台", "next": "mortuary_table_uncovered" }
+      ]
+    },
+    "corpse_face_check_failure": {
+      "mode": "event",
+      "title": "检索失败",
+      "body": [
+        "李谦平盯着她的脸，越看越觉得见过。",
+        "菜市场、码头、雨棚、梦里。每一个地方都能塞进去一张相似的脸。",
+        "他赶紧把视线挪开。"
+      ],
+      "choices": [
+        { "text": "回到停尸台", "next": "mortuary_table_uncovered" }
+      ]
+    },
+    "corpse_tag": {
+      "mode": "event",
+      "title": "腕牌和登记纸",
+      "body": [
+        "旁白：腕牌挂在她手腕外侧，随着推车一点点晃。登记纸夹在台边，纸角已经起皱。",
+        "腕牌上只有编号，没有名字。",
+        "登记纸写着：外地女尸，姓名不详，联系人空白。死亡时间那一栏被雨水蹭开了。",
+        "纸面上有一处按痕，像曾经写过什么，又被很快擦掉。"
+      ],
+      "choices": [
+        { "text": "记住编号", "close": true, "effects": { "self": 1 }, "flags": { "checked_body_tag": true } },
+        { "text": "用指腹摸那处按痕", "close": true, "effects": { "taint": 1 }, "flags": { "felt_erased_name": true }, "bubble": "像一个字的骨头。" },
+        { "text": "回到停尸台", "next": "mortuary_table" }
+      ]
+    },
+    "corpse_talk": {
+      "mode": "event",
+      "title": "对尸体说话",
+      "body": [
+        "旁白：李谦平站在停尸台边。白布下的人没有呼吸，焚化炉却替她发出低低的声音。",
+        "炉火在左手边闷响。雨水沿着铁皮棚的接缝滴下来。",
+        "老张在门口收伞，没有往这边看。",
+        "李谦平压低了声音。"
+      ],
+      "choices": [
+        { "text": "“你叫什么？”", "next": "corpse_talk_name", "effects": { "yangtao": 1 } },
+        { "text": "“你从哪里来？”", "next": "corpse_talk_place", "effects": { "self": 1 } },
+        { "text": "什么也不问", "next": "mortuary_table" }
+      ]
+    },
+    "corpse_talk_name": {
+      "mode": "event",
+      "title": "没有回答",
+      "body": [
+        "没有回答。",
+        "炉膛里忽然传来一声轻碰，像里面有块旧骨头裂开。",
+        "李谦平低头看腕牌。那块空白仍旧空着。"
+      ],
+      "choices": [
+        { "text": "回到停尸台", "next": "mortuary_table" }
+      ]
+    },
+    "corpse_talk_place": {
+      "mode": "event",
+      "title": "没有回答",
+      "body": [
+        "没有回答。",
+        "棚顶滴下的一颗水珠落在白布脚边，晕开一小块湿痕。",
+        "停尸台下的车轮朝着炉门，脚刹还扣着。"
+      ],
+      "choices": [
+        { "text": "回到停尸台", "next": "mortuary_table" }
+      ]
+    },
+    "load_body_to_furnace": {
+      "mode": "event",
+      "title": "推到炉口",
+      "flags": { "body_loaded": true, "body_uncovered": false },
+      "body": [
+        "旁白：推车顺着轨道移动，焚化厅的空间被拉成一条线：停尸台，水迹，炉门。",
+        "李谦平握住推车把手。",
+        "轮子卡了一下，又顺着轨道滑向炉口。白布边缘擦过铁轨，发出很轻的沙沙声。",
+        "现在她离炉门只剩一步。"
+      ],
+      "choices": [
+        { "text": "松开推车", "close": true, "bubble": "尸体在炉口等着。" }
+      ]
+    },
+    "furnace_heat_check": {
+      "mode": "event",
+      "title": "炉温表",
+      "body": [
+        "表盘里凝了一层水汽。指针越过工作线，停在红格边缘，还在轻轻颤。",
+        "交班簿上的最后一行是老张写的：炉温未稳，暂缓进尸。",
+        "炉身侧面的风门手柄露在热气里。"
+      ],
+      "choices": [
+        { "text": "转去检查进气风门", "close": true, "flags": { "checked_furnace_heat": true }, "bubble": "指针偏高。先处理风门，不能推尸。" },
+        { "text": "叫住老张：你留下的是过热炉", "next": "furnace_heat_confront_zhang", "hidden_if": "furnace_worker_left", "flags": { "checked_furnace_heat": true } },
+        { "text": "暂时不碰炉子", "close": true, "flags": { "checked_furnace_heat": true } }
+      ]
+    },
+    "furnace_heat_confront_zhang": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张往表盘瞥了一眼，嘴角绷紧了。",
+        "“炉没炸就不算过热。雨天收炉，指针蹿一点很常见。”",
+        "他说完又补了一句：“你真要接班，就把风门退半格，等它回工作线。别拿这个耽误我。”"
+      ],
+      "choices": [
+        { "text": "去动风门", "close": true, "flags": { "zhang_admitted_damper": true }, "bubble": "他知道风门没有归位。" },
+        { "text": "先去看交班簿怎么写的", "close": true, "flags": { "zhang_admitted_damper": true } }
+      ]
+    },
+    "furnace_damper_unread": {
+      "mode": "event",
+      "title": "进气风门",
+      "body": [
+        "铸铁手柄旁有三道刻线：关、工作、全开。",
+        "手柄停在最外侧，摸上去烫手。炉温表就在炉门上方。"
+      ],
+      "choices": [
+        { "text": "先去看炉温表", "close": true, "bubble": "表在炉门旁边。" },
+        { "text": "不凭感觉扳手柄", "close": true }
+      ]
+    },
+    "furnace_damper": {
+      "mode": "event",
+      "title": "进气风门",
+      "body": [
+        "手柄卡在全开刻线前，金属边沿上留着新擦出的亮痕。",
+        "炉门缝里的火一下一下顶出来。把尸体推进去之前，总得决定这只手柄留在哪里。"
+      ],
+      "choices": [
+        { "text": "戴上手套，把风门退回工作刻线", "next": "furnace_heat_success", "flags": { "furnace_stable": true, "adjusted_furnace": true }, "effects": { "self": 1 } },
+        { "text": "维持全开，让高温烧得更快", "next": "furnace_heat_overfed", "flags": { "furnace_unstable": true, "forced_overfire": true, "adjusted_furnace": true }, "effects": { "taint": 1 } },
+        { "text": "先不动手柄", "close": true }
+      ]
+    },
+    "furnace_heat_success": {
+      "mode": "event",
+      "title": "风门归位",
+      "body": [
+        "手柄咬进中间那道刻线，发出一声沉响。",
+        "炉膛里的轰声压低了。过了几秒，表针退回工作线以内。",
+        "推车还停在轨道上。"
+      ],
+      "choices": [
+        { "text": "回到停尸台和炉门", "close": true }
+      ]
+    },
+    "furnace_heat_stable": {
+      "mode": "event",
+      "title": "炉温表",
+      "body": [
+        "指针停在工作线内。",
+        "炉门缝里的火光平稳下来，不再往外舔。"
+      ],
+      "choices": [
+        { "text": "去操作炉门", "close": true }
+      ]
+    },
+    "furnace_heat_overfed": {
+      "mode": "event",
+      "title": "风门保持全开",
+      "body": [
+        "李谦平把手柄推到最外一道刻线。",
+        "炉门里猛地亮了一层，表针立刻挨到红区。",
+        "老张在门口转过头：“你干什么？尸体还没进炉！”"
+      ],
+      "choices": [
+        { "text": "反悔，把风门退回工作刻线", "next": "furnace_heat_success", "flags": { "furnace_stable": true, "furnace_unstable": false, "forced_overfire": false }, "effects": { "self": 1 } },
+        { "text": "就维持这样", "close": true, "bubble": "炉门里的火正等着进尸。" }
+      ]
+    },
+    "furnace_heat_after_accident": {
+      "mode": "event",
+      "title": "炉温表",
+      "body": [
+        "棚顶破裂以后，表盘玻璃被白雾蒙住一半。",
+        "指针仍在工作线附近。炉火本身没有失控，破口像是被别的东西扯开了。",
+        "这件事若写进记录，炉温不是解释。"
+      ],
+      "choices": [
+        { "text": "记下事故时炉温正常", "close": true, "flags": { "recorded_normal_heat_at_accident": true }, "effects": { "self": 1 }, "bubble": "棚顶破裂时，炉温在工作线。" },
+        { "text": "不碰湿掉的表盘", "close": true }
+      ]
+    },
+    "furnace_heat_after_overfire": {
+      "mode": "event",
+      "title": "炉温表",
+      "body": [
+        "表盘上全是冷凝水，指针却仍死死贴在红区。",
+        "在女尸入炉之前，风门就保持全开。棚顶原本漏雨，但把铁皮震开的那一下，是炉壳先挨了高温冲击。",
+        "欧阳只要看一眼这张表，就会知道点火时出了什么错。"
+      ],
+      "choices": [
+        { "text": "如实记下红区点火", "close": true, "flags": { "recorded_overfire": true }, "effects": { "self": 1 }, "bubble": "红区点火。棚顶随即破裂。" },
+        { "text": "擦掉表盘上的水，假装没有看见", "close": true, "flags": { "concealed_overfire": true }, "effects": { "taint": 1 }, "bubble": "水能擦掉，指针的位置擦不掉。" }
+      ]
+    },
+    "worktable_desc": {
+      "mode": "event",
+      "title": "停尸台",
+      "body": [
+        "停尸台擦得很干净，边角却永远有一圈洗不掉的暗色。",
+        "搪瓷盘、镊子、棉花、白布，摆得像是给死人准备的一套餐具。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "tools_desc": {
+      "mode": "event",
+      "title": "水盆和工具",
+      "body": [
+        "水盆里泡着一副厚手套，水面漂着灰。",
+        "铁钩、长夹和刷子都挂在墙上，只有最靠外的钩子是空的。",
+        "台面边沿沾着湿泥，和外面的鞋印一个颜色。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "furnace_drain_desc": {
+      "mode": "event",
+      "title": "炉房排水沟",
+      "body": [
+        "炉门前的水顺着地砖缝流进沟槽。灰被冲成几条黑线。",
+        "铁栅边卡着一粒裂开的杨桃籽，和花园排水口里那粒很像。",
+        "沟水从铁门下方排出去，外面接的正是小花园。"
+      ],
+      "choices": [
+        { "text": "对照花园里那条沟", "close": true, "effects": { "self": 1 }, "flags": { "checked_furnace_drain": true }, "bubble": "这两处的水是通的。" },
+        { "text": "伸手捞一下", "close": true, "effects": { "taint": 1 }, "flags": { "touched_furnace_drain": true }, "bubble": "指尖有一层冷灰。" }
+      ]
+    },
+    "dorm_desc": {
+      "mode": "event",
+      "title": "宿舍楼",
+      "body": [
+        "宿舍楼走廊窄，墙上贴着旧值班表。职工的搪瓷杯排在窗台上，杯底都浮着一圈水汽。",
+        "李谦平的耳房不在楼里，在焚化炉后侧。大家都知道，没人想换。"
+      ],
+      "choices": [
+        { "text": "收回目光", "close": true }
+      ]
+    },
+    "npc_gatekeeper": {
+      "mode": "event",
+      "title": "老门房",
+      "body": [
+        "老门房坐在门檐下，烟没点着，夹在指头里受潮。",
+        "“夜里有雨。你伞呢？”"
+      ],
+      "choices": [
+        { "text": "“带了。”", "next": "gatekeeper_umbrella" },
+        { "text": "“一点牛毛雨，淋不死人。”", "next": "gatekeeper_rain", "effects": { "taint": 1 } },
+        { "text": "“城门那车外地人怎么回事？”", "next": "gatekeeper_cart" }
+      ]
+    },
+    "gatekeeper_umbrella": {
+      "mode": "event",
+      "title": "老门房",
+      "body": [
+        "“带了也别信。”老门房看着院外的雨线，“浮城的雨会从伞骨头里钻进去。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "flags": { "furnace_worker_left": true } }
+      ]
+    },
+    "gatekeeper_rain": {
+      "mode": "event",
+      "title": "老门房",
+      "body": [
+        "老门房笑了一下。",
+        "“淋不死人，淋得人不像人。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "gatekeeper_cart": {
+      "mode": "event",
+      "title": "老门房",
+      "body": [
+        "“纸上写得齐，脸上看不出来。”",
+        "“来了浮城，谁还只算一个人。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "npc_cleaner_no_coat": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨正把落叶往沟边赶，抬头看见李谦平淋在雨里。",
+        "“你雨衣呢？去炉房还要过一道露天路。”",
+        "她用拖把柄点了一下宿舍走廊：“拿上。今晚这雨邪得很，小陈早上淋了一趟，连自己把桶放哪儿都忘了。”"
+      ],
+      "choices": [
+        { "text": "“带着。”把雨衣穿上", "visible_if": "has_raincoat", "close": true, "flags": { "wearing_raincoat": true, "carrying_raincoat": false, "accepted_rain_warning": true }, "effects": { "self": 1 }, "bubble": "“领口扣上。风从树这边灌。”" },
+        { "text": "“我回屋拿。”", "hidden_if": "has_raincoat", "close": true, "flags": { "heard_rain_warning": true }, "bubble": "“快去。老张催你，也不能拿这事催。”" },
+        { "text": "“已经出来了，先去炉房。”", "close": true, "flags": { "dismissed_rain_warning": true }, "effects": { "taint": 1 }, "bubble": "阿姨皱起眉，没再拦他。" }
+      ]
+    },
+    "npc_cleaner_no_coat_repeat": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨看了一眼李谦平湿掉的肩头。",
+        "“雨衣拿了就穿上。别等进了炉房才想起来冷。”"
+      ],
+      "choices": [
+        { "text": "穿上雨衣", "visible_if": "has_raincoat", "close": true, "flags": { "wearing_raincoat": true, "carrying_raincoat": false, "accepted_rain_warning": true }, "bubble": "她把拖把移开，让出路来。" },
+        { "text": "离开", "close": true }
+      ]
+    },
+    "npc_cleaner_coated": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨把拖把拧进桶里，水一下黑了。",
+        "“雨衣穿了就好。鞋底还是看着点，铁门前那摊水别踩乱。”",
+        "“小陈早上在那里站了半天，说他记得来上班，记不得从哪儿走来的。”"
+      ],
+      "choices": [
+        { "text": "“他后来想起来了吗？”", "next": "cleaner_chen", "hidden_if": "asked_cleaner_chen", "flags": { "asked_cleaner_chen": true } },
+        { "text": "“阿姨，你见过杨桃吗？”", "next": "cleaner_yangtao", "visible_if": "heard_yangtao_name", "hidden_if": "asked_cleaner_yangtao", "effects": { "yangtao": 1 }, "flags": { "asked_cleaner_yangtao": true } },
+        { "text": "离开", "close": true }
+      ]
+    },
+    "npc_cleaner_coat_late": {
+      "mode": "event",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨看见他的雨衣，又看见湿透的鬓角。",
+        "“还是淋到了？回去先写一笔，别拖到天亮。”",
+        "“写清楚：老张换你的班，你从耳房出来，在花园淋了雨。”"
+      ],
+      "choices": [
+        { "text": "“我记得。”", "close": true, "effects": { "self": 1 }, "flags": { "cleaner_gave_rain_anchor": true }, "bubble": "替老张守炉。今晚淋过雨。" },
+        { "text": "“小陈也是这样？”", "next": "cleaner_chen" }
+      ]
+    },
+    "npc_cleaner": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨拧着拖把，水桶里飘着落叶和灰。",
+        "“往炉房走就贴着砖边走。门前那摊水有人踩过，我还没来得及冲干净。”"
+      ],
+      "choices": [
+        { "text": "“他后来想起来了吗？”", "next": "cleaner_chen", "hidden_if": "asked_cleaner_chen", "flags": { "asked_cleaner_chen": true } },
+        { "text": "“那你怎么不把水擦了？”", "next": "cleaner_work", "hidden_if": "asked_cleaner_work", "flags": { "asked_cleaner_work": true } },
+        { "text": "“阿姨，你见过杨桃吗？”", "next": "cleaner_yangtao", "visible_if": "heard_yangtao_name", "hidden_if": "asked_cleaner_yangtao", "effects": { "yangtao": 1 }, "flags": { "asked_cleaner_yangtao": true } }
+      ]
+    },
+    "cleaner_chen": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "清洁阿姨",
+      "body": [
+        "“回宿舍翻了日记，才想起自己白班在这儿扫过院子。”",
+        "“可他看着鞋印，怎么也不承认是自己走出来的。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "cleaner_work": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "清洁阿姨",
+      "body": [
+        "“树这边扫完，炉房那边又排出来。”",
+        "“棚顶不修，谁都只能跟水耗着。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "cleaner_yangtao": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "清洁阿姨",
+      "body": [
+        "阿姨抬头看了看树。",
+        "“杨桃？树上的是。人我不知道。”",
+        "“你要找人，问办公室，别拿果子名来问我。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "npc_cleaner_repeat": {
+      "mode": "event",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨把水推向沟口，没有抬头。",
+        "“炉房那边老张等你。这里我来收拾。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "npc_archivist": {
+      "mode": "event",
+      "title": "档案员",
+      "body": [
+        "档案员抱着一摞发潮的记录册，抬头看了李谦平一眼。",
+        "“焚化记录写清楚。死人错了名，活人就要来闹。”"
+      ],
+      "choices": [
+        { "text": "“死人还在乎名字？”", "next": "archivist_name" },
+        { "text": "“以前日记副本真要交政府？”", "next": "archivist_diary" },
+        { "text": "“帮我查个名字，杨桃。”", "next": "archivist_refuse_yangtao", "effects": { "yangtao": 1 } }
+      ]
+    },
+    "archivist_refuse_yangtao": {
+      "mode": "event",
+      "title": "档案员",
+      "body": [
+        "档案员看了一眼档案室门。",
+        "“夜班不查档。钥匙不在我这儿，在白班那串上。”",
+        "他顿了顿：“杨桃？人名、果名，还是你从炉子里听来的？”"
+      ],
+      "choices": [
+        { "text": "“当我没问。”", "close": true, "effects": { "self": 1 } },
+        { "text": "“如果炉子里真有人叫呢？”", "close": true, "effects": { "taint": 1 } }
+      ]
+    },
+    "archivist_name": {
+      "mode": "event",
+      "title": "档案员",
+      "body": [
+        "“死人不在乎。”",
+        "“活人靠这个确认自己没白哭。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "archivist_diary": {
+      "mode": "event",
+      "title": "档案员",
+      "body": [
+        "“交过。后来大家都学会瞎写。”",
+        "“谁知道他们拿去干什么。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "effects": { "self": 1 } }
+      ]
+    },
+    "npc_archivist_repeat": {
+      "mode": "event",
+      "title": "档案员",
+      "body": [
+        "档案员抱紧记录册。",
+        "“你要查就查，别站门口挡潮气。纸比人金贵，湿了就说不清了。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "npc_dorm_worker": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "小吴",
+      "body": [
+        "小吴抱着搪瓷盆从水房那边过来，见李谦平出了门，停了一下。",
+        "“醒了？老张在炉房等你，说今晚想跟你换班。”",
+        "他往耳房里听了一耳朵：“你屋顶又漏了？盆响得走廊都听见了。”"
+      ],
+      "choices": [
+        { "text": "“他怎么不自己来叫我？”", "next": "dorm_worker_zhang_date", "flags": { "learned_zhang_lied": true } },
+        { "text": "“漏着，没塌。”", "next": "dorm_worker_home" }
+      ]
+    },
+    "dorm_worker_home": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "小吴",
+      "body": [
+        "“白天我给你找块油毡。今晚别修了，老张那边催得挺急。”"
+      ],
+      "choices": [
+        { "text": "“他怎么不自己来叫我？”", "next": "dorm_worker_zhang_date", "flags": { "learned_zhang_lied": true } }
+      ]
+    },
+    "dorm_worker_swap": {
+      "mode": "event",
+      "title": "小吴",
+      "body": [
+        "“我可不换。炉房那味道，回去洗两遍澡都还在。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "dorm_worker_room": {
+      "mode": "event",
+      "title": "小吴",
+      "body": [
+        "“谁去？你屋里除了霉味还有什么？”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "dorm_worker_zhang_date": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "小吴",
+      "body": [
+        "小吴往宿舍楼那边看了一眼，声音放低了。",
+        "“他说是去见对象。可我刚从水房过来，看见他回宿舍了，拖鞋都换上了。”",
+        "“你就当我没说。换不换班，是你跟他的事。”"
+      ],
+      "choices": []
+    },
+    "npc_dorm_worker_repeat": {
+      "mode": "event",
+      "interaction": "passive",
+      "title": "小吴",
+      "body": [
+        "小吴已经走出几步，又回头说了一句：",
+        "“老张还在炉房等你签交班。”"
+      ],
+      "choices": []
+    },
+    "npc_ouyang": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "ouyang_left": true },
+      "title": "欧阳",
+      "body": [
+        "欧阳站在廊下，记录夹外面套着一层塑料袋。",
+        "他见李谦平过来，开口就问：“老张跟你说换班了？”",
+        "“你要接，就先在交班簿上签字。炉温没落稳，别急着推尸。”"
+      ],
+      "choices": [
+        { "text": "“今晚那具尸体什么情况？”", "next": "ouyang_body", "flags": { "asked_body": true } }
+      ]
+    },
+    "ouyang_know": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "ouyang_left": true },
+      "title": "欧阳",
+      "body": [
+        "“你每次说知道，我就知道你不一定知道。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "flags": { "ouyang_left": true } }
+      ]
+    },
+    "ouyang_again": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "ouyang_left": true },
+      "title": "欧阳",
+      "body": [
+        "“因为你住得近，也因为你手脚干净。”",
+        "“别让我收回后半句。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "effects": { "self": 1 }, "flags": { "ouyang_left": true } }
+      ]
+    },
+    "ouyang_body": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "ouyang_left": true },
+      "title": "欧阳",
+      "body": [
+        "“外地送来的。姓名不详，联系人也空着。”",
+        "欧阳低头看了眼记录夹：“先按流程烧。缺的材料，明天白班再补。”"
+      ],
+      "choices": []
+    },
+    "npc_ouyang_office": {
+      "mode": "event",
+      "title": "欧阳办公室",
+      "body": [
+        "欧阳已经回了自己的办公室，账本摊在桌上。",
+        "他没抬头：“还没去守炉？从岔路下去，别绕到追悼厅那边。今晚那具外地女尸记录不全，烧完再补。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "npc_ouyang_office_forged": {
+      "mode": "event",
+      "title": "欧阳办公室",
+      "body": [
+        "欧阳把交班簿压在账本旁，手指停在签名处。",
+        "“沈渡是谁？”",
+        "他翻了两页夜班名册，又看了李谦平一眼：“我们这儿没有这个人。你签错名，还是有人替你签了？”"
+      ],
+      "choices": [
+        { "text": "“我在留言墙看见这个名字。”", "close": true, "effects": { "taint": 1 }, "flags": { "ouyang_noticed_absent_name": true }, "bubble": "欧阳起身去看留言墙。" },
+        { "text": "“我不知道。”", "close": true, "effects": { "self": -1 }, "flags": { "ouyang_noticed_absent_name": true }, "bubble": "欧阳把簿子合上，没有相信你。" }
+      ]
+    },
+    "npc_ouyang_office_absent_trail": {
+      "mode": "event",
+      "title": "欧阳办公室",
+      "body": [
+        "欧阳摊着交班簿，鞋底还带着从岔路踩来的水。",
+        "“你说沈渡签了班，脚印也往炉房去？”",
+        "他低声数了一遍本所的夜班名单，里面没有沈渡。可数完以后，他没有再说这是你写错了。",
+        "“先别擦脚印，也别改这页。有人问，就说我还没看见。”"
+      ],
+      "choices": [
+        { "text": "记下：欧阳也不认识沈渡", "close": true, "effects": { "self": 1 }, "flags": { "ouyang_noticed_absent_name": true, "absent_person_thread": true }, "bubble": "不存在的人，已经留下了三处痕迹。" },
+        { "text": "问他是不是闹鬼", "close": true, "effects": { "taint": 1 }, "flags": { "ouyang_noticed_absent_name": true, "absent_person_thread": true }, "bubble": "欧阳没回答，只把门关了一半。" }
+      ]
+    },
+    "npc_ouyang_repeat": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳看了看焚化厅方向。",
+        "“别在花园里发呆。炉子等人，死人也等人。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "flags": { "furnace_worker_left": true } }
+      ]
+    },
+    "npc_furnace_worker_unsigned": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "老张",
+      "body": [
+        "老张先看李谦平的手，又看他衣袋。",
+        "“交班簿呢？签了吗？”",
+        "“没签就进炉房，出了事算谁的？你别看我急着走，这个字可不能少。”",
+        "他嘴上催你，脚却已经朝门口偏了半步。"
+      ],
+      "choices": [
+        { "text": "“还没签。你先把要交的班说清楚。”", "next": "furnace_worker_unsigned_no_sign", "flags": { "talked_furnace_worker_unsigned": true, "asked_zhang_unsigned_sign": true } },
+        { "text": "不答他，先退开", "close": true, "flags": { "talked_furnace_worker_unsigned": true } }
+      ]
+    },
+    "furnace_worker_unsigned_no_sign": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "老张",
+      "body": [
+        "“那你先去签。”",
+        "老张压低声音，“别怪我多嘴。签了字，今晚这炉才从我手上过到你手上。”",
+        "“这具外地女尸登记不全，联系人空白。越是这种，越不能少手续。”"
+      ],
+      "choices": [
+        { "text": "“尸体和炉子，有什么还没交代？”", "next": "furnace_worker_unsigned_work_topics" },
+        { "text": "“你今晚到底急着去哪？”", "next": "furnace_worker_date_unsigned", "hidden_if": "asked_zhang_unsigned_date", "flags": { "asked_zhang_unsigned_date": true, "zhang_claimed_date": true } },
+        { "text": "“行，我先去签。”", "close": true, "bubble": "走廊那本簿子还摊着。" }
+      ]
+    },
+    "furnace_worker_unsigned_work_topics": {
+      "mode": "event",
+      "interaction": "conversation",
+      "title": "老张",
+      "body": [
+        "老张的手指在伞柄上敲了一下。",
+        "“该说的都在单子和炉温表上。你非要现在问，就快点。”"
+      ],
+      "choices": [
+        { "text": "“先说台上那具女尸。”", "next": "furnace_worker_body_unsigned_loop", "hidden_if": "asked_zhang_unsigned_body", "flags": { "asked_zhang_unsigned_body": true } },
+        { "text": "“刚才炉子里是什么声音？”", "next": "furnace_worker_unsigned_sound", "hidden_if": "asked_zhang_unsigned_sound", "effects": { "taint": 1 }, "flags": { "asked_zhang_unsigned_sound": true } }
+      ]
+    },
+    "furnace_worker_body_unsigned": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张咬了咬后槽牙。",
+        "“外地来的，没人认。你要问，就问停尸台上的牌子。”",
+        "“别问我。我今晚只想把班交出去。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "effects": { "taint": 1 } }
+      ]
+    },
+    "furnace_worker_body_unsigned_loop": {
+      "mode": "event",
+      "interaction": "conversation",
+      "resume_choices_from": "furnace_worker_unsigned_work_topics",
+      "title": "老张",
+      "body": [
+        "老张咬了咬后槽牙。",
+        "“外地来的，没人认。你要问，就问停尸台上的牌子。”",
+        "“别问我。我今晚只想把班交出去。”"
+      ],
+      "choices": []
+    },
+    "npc_furnace_worker_unsigned_repeat": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张盯着李谦平，声音比刚才更急。",
+        "“先签交班簿。签完你再问炉子、问尸体、问我去哪。”",
+        "雨敲在棚顶上，他的眼神却一直躲着炉门。"
+      ],
+      "choices": [
+        { "text": "回去签交班簿", "close": true, "bubble": "没有签名，这活还悬在半空。" },
+        { "text": "硬问炉子的声音", "next": "furnace_worker_unsigned_sound", "effects": { "taint": 1 } }
+      ]
+    },
+    "furnace_worker_date_unsigned": {
+      "mode": "event",
+      "interaction": "conversation",
+      "resume_choices_from": "furnace_worker_unsigned_no_sign",
+      "title": "老张",
+      "body": [
+        "“城南有人等我。”老张说。",
+        "他说完又往交班簿的方向瞥了一眼，“但你没签，我走不了。你别让我夹在这儿。”",
+        "这句话听起来像求你，细听又像催你替他把门关上。"
+      ],
+      "choices": []
+    },
+    "furnace_worker_unsigned_sound": {
+      "mode": "event",
+      "interaction": "conversation",
+      "resume_choices_from": "furnace_worker_unsigned_work_topics",
+      "title": "老张",
+      "body": [
+        "老张脸色一沉。",
+        "“没签之前，炉子里有什么声音都不归你听。”",
+        "他这句话说得太重，像是在训你，又像是在训炉子。"
+      ],
+      "choices": []
+    },
+    "npc_furnace_worker_forged": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张从炉旁迎过来，隔着雨雾朝走廊那边的交班簿瞥了一眼。",
+        "他只看见签名栏已经不空了，肩膀便松了下去。",
+        "“签了就行。今晚你替我守，明早我请你吃粉。”",
+        "他没有看清那一栏究竟写的是谁。"
+      ],
+      "choices": [
+        { "text": "不提醒他签名不对", "close": true, "flags": { "talked_furnace_worker_forged": true, "zhang_missed_absent_name": true }, "effects": { "taint": 1 }, "bubble": "老张以为这一夜已经交给了你。" },
+        { "text": "“你不看看是谁签的？”", "next": "furnace_worker_forged_reveal", "flags": { "talked_furnace_worker_forged": true } },
+        { "text": "“外地女尸是什么来路？”", "next": "furnace_worker_body_unsigned", "flags": { "talked_furnace_worker_forged": true, "zhang_missed_absent_name": true } }
+      ]
+    },
+    "furnace_worker_forged_reveal": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张停住，回头把湿漉漉的交班簿翻开。",
+        "“沈渡？”他读出那两个字以后，脸色先白了一下，随即沉下来。",
+        "“你别拿死人名字跟我开玩笑。这里没有叫沈渡的活人。”",
+        "他说的是“活人”，不是“职工”。"
+      ],
+      "choices": [
+        { "text": "“留言墙上有他的名字。”", "close": true, "effects": { "taint": 1 }, "flags": { "zhang_saw_absent_name": true }, "bubble": "老张不肯再看交班簿。" },
+        { "text": "“是我写错了。”", "close": true, "effects": { "self": -1 }, "flags": { "zhang_saw_absent_name": true }, "bubble": "这个解释连自己都不信。" }
+      ]
+    },
+    "npc_furnace_worker_forged_repeat": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张已经把这一夜当作交出去的活计，手里只剩一把要带走的伞。",
+        "他还不知道交班簿上的名字不是李谦平。",
+        "“炉温表、停尸台、风门，你按顺序看。别让我回来收烂摊子。”"
+      ],
+      "choices": [
+        { "text": "让他带着误会离开", "close": true, "effects": { "taint": 1 }, "flags": { "furnace_worker_left": true, "zhang_missed_absent_name": true } },
+        { "text": "现在让他看签名", "next": "furnace_worker_forged_reveal" }
+      ]
+    },
+    "npc_furnace_worker_forged_discovered_repeat": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张站得离交班簿远了些，脸色难看。",
+        "“这活你要接就签自己的名。写死人名字，是想让谁替你担？”",
+        "他嘴上骂得硬，眼睛却始终没敢往留言墙那边去。"
+      ],
+      "choices": [
+        { "text": "追问沈渡是谁", "close": true, "effects": { "taint": 1 }, "flags": { "zhang_refused_absent_story": true }, "bubble": "老张只说：问办公室去。" },
+        { "text": "让他走", "close": true, "flags": { "furnace_worker_left": true } }
+      ]
+    },
+    "npc_furnace_worker_signed": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "furnace_worker_left": true },
+      "title": "老张",
+      "body": [
+        "老张瞥见交班簿已经签上名字，立刻把袖口往下放。",
+        "“行，那今晚交给你。我临时有事，得出去一趟。”",
+        "他指了指炉门旁的表：“温度还高，先别把尸体推进去。等指针下来，或者你自己收风门。”"
+      ],
+      "choices": [
+        { "text": "“你有什么事？”", "next": "furnace_worker_date", "flags": { "talked_furnace_worker_signed": true, "zhang_claimed_date": true } },
+        { "text": "“台上那具尸体呢？”", "next": "furnace_worker_body_signed", "flags": { "talked_furnace_worker_signed": true } },
+        { "text": "“风门是你没收回来？”", "next": "furnace_worker_heat_signed", "flags": { "talked_furnace_worker_signed": true, "zhang_admitted_damper": true } }
+      ]
+    },
+    "npc_furnace_worker_signed_repeat": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张已经把交接话说完了，整个人只剩下想走。",
+        "“签也签了，炉温表、停尸台、风门，你按顺序看。”",
+        "“雨天别信声音，尤其别信里面传出来的。”"
+      ],
+      "choices": [
+        { "text": "让他走", "close": true, "flags": { "furnace_worker_left": true } },
+        { "text": "再问外地女尸", "next": "furnace_worker_body_unsigned", "effects": { "taint": 1 } }
+      ]
+    },
+    "npc_furnace_worker_after_adjustment": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张听见风门落位的金属响，立刻从门边转过身。",
+        "“你还没在交班簿上签字，就先动炉子？”",
+        "他不再催着走了，只盯着李谦平的手：“你要觉得我留下的炉况不对，就把这事写进交班。别动完了再说还是我的班。”"
+      ],
+      "choices": [
+        { "text": "回走廊签名，并注明自己调过风门", "close": true, "flags": { "zhang_demanded_signature": true }, "bubble": "交班簿还摊在走廊。" },
+        { "text": "“你本来就把过热炉留给我。”", "close": true, "effects": { "self": 1 }, "flags": { "challenged_zhang_overheat": true }, "bubble": "老张没有反驳表针，只说：写下来。" }
+      ]
+    },
+    "furnace_worker_bone": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "furnace_worker_left": true },
+      "title": "老张",
+      "body": [
+        "“骨头硬，雨天都这样。”",
+        "“像不肯走。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "furnace_worker_date": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "furnace_worker_left": true },
+      "title": "老张",
+      "body": [
+        "“私事。”老张把伞拿起来，又补了一句，“有人等我。”",
+        "“你替我这一夜，明早我请你吃粉。就这么定了。”"
+      ],
+      "choices": []
+    },
+    "furnace_worker_body_signed": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "furnace_worker_left": true },
+      "title": "老张",
+      "body": [
+        "“外地送来的，登记没填齐。人都拉到这儿了，总不能一直放着。”",
+        "老张避开停尸台：“你按单子烧，剩下的让办公室明天补。”"
+      ],
+      "choices": []
+    },
+    "furnace_worker_heat_signed": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "furnace_worker_left": true },
+      "title": "老张",
+      "body": [
+        "老张的手顿了一下。",
+        "“刚才火弱，我开大了点，没来得及收。你退半格就行。”",
+        "“别让尸体一推进去就冲火。”"
+      ],
+      "choices": []
+    },
+    "furnace_worker_why": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "furnace_worker_left": true },
+      "title": "老张",
+      "body": [
+        "老张把交班簿往李谦平怀里一塞。",
+        "“你住得近，心又软。再说炉子后头那屋，不就你睡得下？”",
+        "“这活谁都不爱碰。你帮一晚，大家都清静。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "effects": { "taint": 1 }, "flags": { "furnace_worker_left": true } }
+      ]
+    },
+    "furnace_worker_sound": {
+      "mode": "event",
+      "interaction": "conversation",
+      "exit_flags": { "furnace_worker_left": true },
+      "title": "老张",
+      "body": [
+        "老张看了看炉门，又看了看李谦平。",
+        "“别说这个。守炉的人最怕耳朵勤快。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "flags": { "furnace_worker_left": true } }
+      ]
+    },
+    "furnace_before": {
+      "mode": "event",
+      "title": "焚化炉/工作区",
+      "body": [
+        "旁白：焚化炉占着房间左侧，像一只开着口的黑铁柜。停尸台在右边，排水沟横在脚下。",
+        "焚化炉外壳被火烤得发暗。铁皮棚顶积着雨，水珠偶尔砸在炉壳上，激出一小团白气。",
+        "炉门还关着。今晚那具外地女尸还在停尸台上，没有上轨。",
+        "李谦平可以直接碰炉子，但真正要开始之前，总得先看尸体、看炉温，再把推车推过来。"
+      ],
+      "choices": [
+        { "text": "先去停尸台", "close": true, "bubble": "尸体还在停尸台。" },
+        { "text": "摸一下炉门", "close": true, "effects": { "taint": 1 }, "bubble": "铁皮下面有火。" }
+      ]
+    },
+    "furnace_ready_to_start": {
+      "mode": "event",
+      "title": "炉门",
+      "body": [
+        "旁白：推车已经顶到炉口。白布、铁轨和炉门连在一起，像一条只能往前走的路。",
+        "女尸已经推到炉口。",
+        "炉门内侧透出暗红色的光。风门与炉温决定尸体进去以后，这团火是按规程烧，还是直接扑上来。",
+        "推车轨道已经顶到炉口。现在动的是李谦平的手，记录上也只会剩他的名字。"
+      ],
+      "choices": [
+        { "text": "推入炉膛，点火", "next": "furnace_cinematic", "visible_if": "furnace_stable", "flags": { "shift_started": true } },
+        { "text": "炉火还不稳，先调风门", "next": "furnace_heat_check", "hidden_if": "furnace_stable" },
+        { "text": "带着红区高温直接推尸点火", "next": "furnace_cinematic_unstable", "hidden_if": "furnace_stable", "effects": { "taint": 1 }, "flags": { "shift_started": true, "started_with_unstable_fire": true } },
+        { "text": "再等等", "close": true }
+      ]
+    },
+    "furnace_cinematic": {
+      "mode": "black",
+      "title": "炉中女尸",
+      "duration": 7.2,
+      "next": "explore_furnace_after_roof",
+      "flags": { "body_in_furnace": true, "heard_yangtao_name": true, "yangtao_name_familiar": true, "furnace_door_opened": true, "roof_broken": true, "accident_scene_active": true, "rained_on": true, "burned_woman": true },
+      "body": [
+        "李谦平把女尸推进炉膛，炉门合上。",
+        "火先是闷在里面，像被白布裹住的呼吸。",
+        "然后有个声音从火里贴出来。",
+        "“杨桃。”",
+        "“带杨桃回家。”",
+        "这个名字像一滴水落进旧井里。他听见回声，却看不见井底。",
+        "李谦平拉开炉门。",
+        "炉膛里爆出一声闷响。铁皮棚顶震开，雨水整片灌进来。"
+      ]
+    },
+    "furnace_cinematic_unstable": {
+      "mode": "black",
+      "title": "炉中女尸",
+      "duration": 7.2,
+      "next": "explore_furnace_after_roof",
+      "flags": { "body_in_furnace": true, "heard_yangtao_name": true, "yangtao_name_familiar": true, "furnace_door_opened": true, "roof_broken": true, "accident_scene_active": true, "rained_on": true, "burned_woman": true, "started_with_unstable_fire": true },
+      "body": [
+        "女尸被推进红区高温的炉膛。",
+        "火没有慢慢接住尸袋，而是猛地扑到炉门上。",
+        "就在炉壳震响之前，里面有个声音钻出来。",
+        "“杨桃。”",
+        "“带杨桃回家。”",
+        "李谦平没想清楚自己为什么伸手，手已经握住炉门把。",
+        "炉门被拉开。火、白雾和雨声同时炸开。",
+        "铁皮棚顶被震裂，雨水整片灌进焚化厅。"
+      ]
+    },
+    "roof_hole_desc": {
+      "mode": "event",
+      "interaction": "passive",
+      "title": "棚顶破口",
+      "body": [
+        "铁皮棚顶裂开一道口子，雨水顺着边缘灌下来。",
+        "水砸在炉壳上，白雾一阵阵往外翻。李谦平的袖口湿透了，手背上的烫伤开始发麻。",
+        "他忽然想不起自己出门前有没有合上日记。"
+      ],
+      "choices": [
+        { "text": "退开一点", "close": true }
+      ]
+    },
+    "roof_hole_with_raincoat": {
+      "mode": "event",
+      "title": "棚顶破口",
+      "body": [
+        "铁皮棚顶裂开的雨不是院子里的细雨。它整片砸下来，冲过雨帽边缘，灌进右袖。",
+        "雨衣替他挡住了背和领口，手背的烫伤却泡在冷水里，麻得像忽然换了一只手。",
+        "他清楚自己穿了雨衣，也清楚今晚还是淋着了。"
+      ],
+      "choices": [
+        { "text": "记住：雨是从破口灌进袖子的", "close": true, "effects": { "self": 1 }, "flags": { "remembered_roof_rain": true } }
+      ]
+    },
+    "accident_ouyang": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳冲进焚化厅，先看棚顶，再看炉温表。",
+        "“别站漏雨下面！你淋着了还往炉门贴？”",
+        "他把账本夹到腋下，指挥老张去拿油布。"
+      ],
+      "choices": [
+        { "text": "“炉里有声音。”", "next": "tell_ouyang_voice", "effects": { "self": 1 } },
+        { "text": "“这具女尸有没有名字？”", "next": "ask_ouyang_body_name", "flags": { "asked_ouyang_body_name": true } },
+        { "text": "退到门边，把今晚写进日记", "next": "diary_after_accident" },
+        { "text": "“我没事。”", "close": true }
+      ]
+    },
+    "accident_ouyang_unstable": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳冲进焚化厅，第一眼看棚顶，第二眼就落在还贴着红区的炉温表上。",
+        "“谁让你带着这个温度推尸的？”",
+        "雨水正从破口往下灌，他先把李谦平从炉门边拽开，再把湿掉的记录夹塞到他胸口。",
+        "“棚顶原本就坏，可这一震是你给的。今晚每一句话，你都给我记清楚。”"
+      ],
+      "choices": [
+        { "text": "“炉里刚才有声音。”", "next": "tell_ouyang_voice", "effects": { "self": 1 }, "flags": { "ouyang_noted_overfire": true } },
+        { "text": "“这具女尸有没有名字？”", "next": "ask_ouyang_body_name", "flags": { "asked_ouyang_body_name": true, "ouyang_noted_overfire": true } },
+        { "text": "退到门边，把今晚写进日记", "next": "diary_after_accident", "flags": { "ouyang_noted_overfire": true } },
+        { "text": "承认自己带着高温点火", "close": true, "effects": { "self": 1 }, "flags": { "ouyang_noted_overfire": true }, "bubble": "欧阳在记录夹上划了一道红线。" },
+        { "text": "“老张交给我时就是这样。”", "close": true, "effects": { "taint": 1 }, "flags": { "blamed_zhang_overfire": true }, "bubble": "欧阳说：交班簿上现在是谁的名？" }
+      ]
+    },
+    "accident_furnace_worker": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张又折回来了，鞋底带着一串水印，外套扣子都系错了一颗。",
+        "“我就说棚顶要修。刚才那一下，像有人从上面砸了一拳。”",
+        "他不看炉门，只盯着破口，像刚从床上被人拽起来。"
+      ],
+      "choices": [
+        { "text": "“你听见炉里说话了吗？”", "next": "furnace_worker_after_voice", "effects": { "taint": 1 } },
+        { "text": "问他为什么没去约会", "next": "furnace_worker_no_date_after_accident", "flags": { "caught_zhang_no_date": true } },
+        { "text": "离开", "close": true }
+      ]
+    },
+    "furnace_worker_after_voice": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张脸色变了一下。",
+        "“雨天别问这种话。炉子吃人，也吃声音。你听见了，就当没听见。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "furnace_worker_no_date_after_accident": {
+      "mode": "event",
+      "title": "老张",
+      "body": [
+        "老张被问得一愣，嘴角抽了一下。",
+        "“谁跟你说我约会去了？”",
+        "他把湿外套往身上一拽，不再看你：“我就是不想守这具尸体。你要写，就写我换班。别写别的。”"
+      ],
+      "choices": [
+        { "text": "记住：老张其实没去约会", "close": true, "flags": { "zhang_lied_about_date": true }, "bubble": "这句话以后还能问别人。" }
+      ]
+    },
+    "accident_cleaner": {
+      "mode": "event",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨提着桶跑进来，嘴里骂着棚顶、骂着水、骂着所有不肯好好待在炉子里的东西。",
+        "她瞥见老张，冷笑一声：“不是约会吗？怎么从宿舍楼那边跑出来？”",
+        "她看见李谦平湿了袖子，皱起眉：“淋着了？回头记得写日记，别明早问我你是谁。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "accident_cleaner_coated": {
+      "mode": "event",
+      "title": "清洁阿姨",
+      "body": [
+        "清洁阿姨提着桶跑进来，先骂棚顶，再一把捏住李谦平湿透的袖口。",
+        "“雨衣穿了也挡不住屋顶往里倒水。好歹你领口还是干的。”",
+        "她瞥见老张，冷笑一声：“不是约会吗？怎么从宿舍楼那边跑出来？”",
+        "“回头把淋到哪儿写清楚。明早别把破棚顶记成你自己犯浑。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true, "flags": { "cleaner_saw_coat_at_accident": true } }
+      ]
+    },
+    "furnace_after_roof": {
+      "mode": "event",
+      "title": "炉门",
+      "body": [
+        "旁白：事故后的焚化厅比刚才更亮，也更黑。雨从棚顶破口灌进来，火光从炉门里往外顶。",
+        "炉门半开着。火光退回炉膛深处，白雾一阵阵从门缝往外翻。",
+        "停尸台空了。白布滑在一侧，雨水、炉灰和尸油都朝排水沟里走。",
+        "刚才那句话已经没了，只剩炉膛里不肯平稳的火声。",
+        "杨桃。",
+        "李谦平觉得这个名字熟，却想不起它为什么熟。"
+      ],
+      "choices": [
+        { "text": "回头告诉欧阳：炉里有人叫杨桃。", "next": "tell_ouyang_voice", "effects": { "self": 1 }, "flags": { "told_ouyang_yangtao": true } },
+        { "text": "盯着炉门，记住这个名字", "close": true, "effects": { "taint": 1 }, "flags": { "kept_yangtao_name_silent": true }, "bubble": "杨桃。这个名字没有被雨冲走。" },
+        { "text": "退到门边，把今晚写进日记", "next": "diary_after_accident" }
+      ]
+    },
+    "tell_ouyang_voice": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳停了一下，脸上的不耐烦慢慢收回去。",
+        "“杨桃？”他重复这个名字时，像是在确认一个不该出现在记录里的字。",
+        "“你淋雨了。”他说，“先离炉子远点。听见什么都别急着信，先把记录写明白。”",
+        "炉门里只剩火声。"
+      ],
+      "choices": [
+        { "text": "问他：“这具女尸有没有名字？”", "next": "ask_ouyang_body_name", "flags": { "asked_ouyang_body_name": true } },
+        { "text": "退到门边，把今晚写进日记", "next": "diary_after_accident" },
+        { "text": "先留在焚化厅", "close": true }
+      ]
+    },
+    "ask_ouyang_body_name": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳把登记夹翻开，纸页边缘已经被雨气泡软。",
+        "“外地送来的，姓名不详。你刚才也看过腕牌。”",
+        "他抬眼看你：“所以你听见的那个名字，别急着写进正式记录。”"
+      ],
+      "choices": [
+        { "text": "把“姓名不详”和“杨桃”都记下", "next": "diary_after_accident", "flags": { "confirmed_body_not_yangtao": true } },
+        { "text": "先不追问", "close": true }
+      ]
+    },
+    "corpse_speaks": {
+      "mode": "event",
+      "title": "炉中女尸",
+      "body": [
+        "李谦平的袖口湿了，雨水顺着手背流到烫伤处。他忽然忘了自己刚才有没有锁门。",
+        "隔着玻璃，那具烧了一半的女尸张开嘴。",
+        "“杨桃。”",
+        "声音夹在火声里，像一根湿线，一点点绕到他耳朵里。",
+        "“带杨桃回家。”",
+        "外面有人在喊：“棚顶破了！欧阳呢？快回来看看！”"
+      ],
+      "choices": [
+        { "text": "退开，喊欧阳", "next": "tell_ouyang_voice", "effects": { "self": 1 }, "flags": { "called_ouyang": true, "rained_on": true, "heard_yangtao_name": true } },
+        { "text": "把这个名字记下来", "next": "diary_after_accident", "flags": { "heard_yangtao_name": true, "recorded_yangtao_name": true } }
+      ]
+    },
+    "burn_her": {
+      "mode": "cinematic",
+      "title": "焚化结束",
+      "flags": { "burned_woman": true },
+      "body": [
+        "女尸已经在炉里。",
+        "这一夜真正留下来的不是一具能重新选择的身体，而是一个从火里传出来的名字。",
+        "欧阳和老张把油布扯上棚顶破口。焚化厅里全是白雾。"
+      ],
+      "choices": [
+        { "text": "把今晚写进日记", "next": "diary_after_accident", "effects": { "self": 1 } }
+      ]
+    },
+    "diary_after_burn": {
+      "mode": "event",
+      "title": "夜班日记",
+      "body": [
+        "李谦平回到耳房，日记本摊在床边。",
+        "浮城人被雨淋过以后，会尽量把事情写清楚。不是因为日记一定可靠，而是因为纸至少不会替你装作没发生。",
+        "他握着笔，手背上的雨还没干。杨桃两个字在脑子里像没烧透的骨头。"
+      ],
+      "choices": [
+        { "text": "把今晚按事实写下来", "next": "diary_after_accident", "effects": { "self": 1 } }
+      ]
+    },
+    "diary_after_accident": {
+      "mode": "event",
+      "title": "夜班日记",
+      "flags": { "diary_first_night": true },
+      "body": [
+        "李谦平退到门边，雨水从破棚一路敲进焚化厅。",
+        "日记本摊在账本夹上，纸边很快皱起来。他没有在上面认领什么，也没有让它替自己证明什么。",
+        "它只是把今晚留住：老张换班，外地女尸，炉门，棚顶破裂，雨灌进来。",
+        "还有那个名字。",
+        "杨桃。",
+        "我不认识这个名字。",
+        "不对。",
+        "我应该不认识这个名字。"
+      ],
+      "choices": [
+        { "text": "合上日记，等天亮", "next": "prologue_end", "effects": { "self": 1 }, "flags": { "recorded_yangtao_name": true } }
+      ]
+    },
+    "take_body": {
+      "mode": "cinematic",
+      "title": "旧路线：不再使用",
+      "flags": { "burned_woman": true },
+      "body": [
+        "这条冲动没有成为行动。",
+        "女尸已经在炉里。今晚留下来的不是一具能带走的身体，而是一个名字。"
+      ],
+      "choices": [
+        { "text": "把名字写下来", "next": "diary_after_accident" }
+      ]
+    },
+    "call_ouyang": {
+      "mode": "event",
+      "title": "叫欧阳",
+      "body": [
+        "欧阳和老张一起跑回来，先看棚顶破口，又看炉门。",
+        "雨还在往下漏。炉里只有火声。",
+        "“你刚才喊什么？”欧阳把他从漏雨处拽开，“淋着了还站那儿？想明天连自己姓什么都查档案？”",
+        "等众人去找油布，炉门自己开了一条缝。里面有声音继续叫他。"
+      ],
+      "choices": [
+        { "text": "告诉他你听见了杨桃", "next": "tell_ouyang_voice", "effects": { "self": 1 } },
+        { "text": "退到门边，把今晚写进日记", "next": "diary_after_accident" }
+      ]
+    },
+    "archive_after_voice": {
+      "mode": "event",
+      "title": "档案间：杨桃",
+      "body": [
+        "档案间的灯管忽明忽暗。",
+        "李谦平翻到那具外地女尸的记录：姓名不详，联系人空白。",
+        "没有杨桃。",
+        "他又翻到自己的职工档案：未婚，独居。"
+      ],
+      "choices": [
+        { "text": "合上档案，回到焚化厅", "next": "diary_after_accident", "effects": { "self": 1 } },
+        { "text": "记住：档案没有给答案", "next": "diary_after_accident", "effects": { "taint": 1 } }
+      ]
+    },
+    "day1_opening": {
+      "mode": "black",
+      "title": "第一日：金牙男尸",
+      "duration": 5.4,
+      "next": "explore_room_day1",
+      "skip_to": "explore_room_day1",
+      "flags": { "chapter_day1": true },
+      "body": [
+        "天亮得不干净。雨只是从黑色变成了灰色。",
+        "有人把一张送尸单从耳房门缝底下推进来。",
+        "焚化厅临时补了棚顶。白班新收了一具男尸，欧阳在单子上写：李谦平处理。",
+        "昨夜的名字还在嘴里：杨桃。"
+      ]
+    },
+    "day1_delivery_note": {
+      "mode": "event",
+      "title": "白班送尸单",
+      "body": [
+        "送尸单边角还潮着：男，三十余岁，腹部创口，家属下午来领灰。",
+        "遗物栏里写着：衣物一套、红绳一条、金牙一枚。",
+        "最后一行是欧阳的笔迹：棚顶没修妥，先在旧炉处理，别让家属进工作区。"
+      ],
+      "choices": [
+        { "text": "记住遗物栏里的“金牙一枚”", "close": true, "effects": { "self": 1 }, "flags": { "read_day1_delivery_note": true }, "bubble": "单子上有金牙，家属也会知道。" },
+        { "text": "只看欧阳叫你处理尸体", "close": true, "flags": { "read_day1_delivery_note": true } }
+      ]
+    },
+    "day1_bed_with_body": {
+      "mode": "event",
+      "title": "床底 / 废弃路线",
+      "body": [
+        "这一版序章不再把女尸带回耳房。",
+        "床底空着。真正跟着李谦平回来的，是炉中那个名字。"
+      ],
+      "choices": [
+        { "text": "回到床边", "close": true }
+      ]
+    },
+    "day1_bed_after_burn": {
+      "mode": "event",
+      "title": "床铺",
+      "body": [
+        "床底空着。昨夜他亲眼看着那具女尸在炉里烧完。",
+        "可被子上沾着一点黑灰，摊开时像一颗被压扁的五角星。",
+        "空床比藏着尸体更难说明杨桃从哪里来。"
+      ],
+      "choices": [
+        { "text": "把灰抹进日记纸缝里", "visible_if": "has_diary", "close": true, "flags": { "kept_star_ash": true }, "effects": { "yangtao": 1 }, "bubble": "纸缝里留下一个黑点。" },
+        { "text": "擦掉灰，去看新送来的尸体", "close": true, "effects": { "self": 1 } }
+      ]
+    },
+    "day1_furnace_idle": {
+      "mode": "event",
+      "title": "旧炉",
+      "body": [
+        "棚顶的破口用油布临时缚住，风一吹就鼓起来，像在喘气。",
+        "炉膛已经清过灰。昨夜那张脸、那句杨桃，都没有被留在记录里。",
+        "停尸台旁的新单子催着他处理下一具尸体。"
+      ],
+      "choices": [
+        { "text": "先查看白布下的男尸", "close": true, "bubble": "白布边缘露出一只发青的手。" },
+        { "text": "摸一把炉灰", "close": true, "effects": { "yangtao": 1 }, "bubble": "灰里没有答案，只有一点潮湿的甜味。" }
+      ]
+    },
+    "day1_tools": {
+      "mode": "event",
+      "title": "水盆和遗物托盘",
+      "body": [
+        "水盆换过干净水，镊子和标签纸排在托盘边。",
+        "遗物袋尚未封口，里面只有一截红绳和几枚湿掉的筹码。送尸单上写着的金牙，还在尸体嘴里。"
+      ],
+      "choices": [
+        { "text": "把筹码翻到有字的一面", "close": true, "flags": { "saw_gambling_token": true }, "effects": { "taint": 1 }, "bubble": "筹码背面印着：春晖赌场。" },
+        { "text": "不碰遗物袋", "close": true, "effects": { "self": 1 } }
+      ]
+    },
+    "day1_male_body": {
+      "mode": "event",
+      "title": "白布下的男尸",
+      "body": [
+        "白布掀到胸口，下面是一个被仔细缝回去的男人。腹部的线密得过分，像怕里面的东西还要跑。",
+        "他的下唇没有合紧。口腔里有一点不属于死人皮肤的亮色。"
+      ],
+      "choices": [
+        { "text": "查看腹部创口", "next": "day1_male_body_wound" },
+        { "text": "掰开他的嘴", "next": "day1_gold_tooth" },
+        { "text": "先盖回白布", "close": true }
+      ]
+    },
+    "day1_male_body_wound": {
+      "mode": "event",
+      "title": "腹部创口",
+      "body": [
+        "缝线下面渗出一点暗红，碰到李谦平昨夜烫伤的手背。",
+        "不是疼。是一阵忽然涌上来的吵闹：牌桌拍响，筹码碰撞，有人在笑他输不起。",
+        "红色丝巾从那片声音里闪过去。"
+      ],
+      "choices": [
+        { "text": "顺着那抹红色追过去", "next": "day1_memory_trigger", "flags": { "touched_male_blood": true } },
+        { "text": "把手抽回来", "close": true, "effects": { "self": 1 }, "flags": { "resisted_first_memory": true }, "bubble": "手背还在发麻。" }
+      ]
+    },
+    "day1_gold_tooth": {
+      "mode": "event",
+      "title": "金牙",
+      "body": [
+        "金牙嵌在右后槽。送尸单没有写错，它现在仍然属于死者，等家属来确认。",
+        "牙缝里留着一点血。那血让他想起刚才闪过的红丝巾。"
+      ],
+      "choices": [
+        { "text": "碰一碰牙缝里的血", "next": "day1_memory_trigger", "flags": { "touched_male_blood": true } },
+        { "text": "记住位置，先不动它", "close": true, "effects": { "self": 1 }, "flags": { "noticed_gold_tooth": true } }
+      ]
+    },
+    "day1_memory_trigger": {
+      "mode": "cinematic",
+      "title": "红丝巾",
+      "body": [
+        "焚化厅的墙面退远了。死人的手借着他的手，把筹码狠狠拍在一张绿呢桌上。",
+        "输光的人在人群里抬头，看见一条红丝巾。",
+        "系红丝巾的女人侧过脸来。那张脸在一瞬间变成杨桃。",
+        "李谦平回过神时，拇指已经抵在金牙下面。"
+      ],
+      "choices": [
+        { "text": "拔下来。也许这牙记得她去了哪里", "close": true, "flags": { "took_gold_tooth": true, "day1_family_waiting": true }, "gain_items": ["金牙"], "effects": { "taint": 1, "yangtao": 1 }, "bubble": "金牙落进掌心。追悼厅有人在叫家属进来确认。" },
+        { "text": "松开手，把白布盖回去", "close": true, "flags": { "resisted_gold_tooth": true }, "effects": { "self": 1 }, "bubble": "那张脸没有消失，只是退回死人的嘴里。" }
+      ]
+    },
+    "day1_male_body_after_resist": {
+      "mode": "event",
+      "title": "白布下的男尸",
+      "body": [
+        "男尸的嘴仍微微张着。红丝巾的记忆已经钻进来，不会因为他没拔牙就离开。",
+        "门外有家属的咳嗽声。现在不碰它，一切仍可以照记录走。"
+      ],
+      "choices": [
+        { "text": "让金牙留在死者嘴里", "close": true, "flags": { "day1_kept_tooth_clean": true }, "effects": { "self": 1 } },
+        { "text": "还是拔下金牙", "close": true, "flags": { "took_gold_tooth": true, "day1_family_waiting": true }, "gain_items": ["金牙"], "effects": { "taint": 1, "yangtao": 1 }, "bubble": "一声很轻的金属响，被门外脚步声听见了。" }
+      ]
+    },
+    "day1_male_body_after_tooth": {
+      "mode": "event",
+      "title": "缺了一颗牙",
+      "body": [
+        "男尸右后槽只剩一个血洞。金牙已在李谦平的背包里，和雨衣、日记本放在一起。",
+        "门外女人的声音越来越近：“我弟弟嘴里那颗牙，登记过的。”"
+      ],
+      "choices": [
+        { "text": "把白布盖严", "close": true, "effects": { "taint": 1 } },
+        { "text": "去面对家属", "close": true, "effects": { "self": 1 } }
+      ]
+    },
+    "day1_family_arrives": {
+      "mode": "event",
+      "title": "死者姐姐",
+      "body": [
+        "女人站在工作区边缘，鞋底套着防水纸套，手里攥着送尸单的复写联。",
+        "“我们登记过一颗金牙。他活着时候欠债归欠债，死了嘴里的东西得给他留全。”",
+        "她的目光越过李谦平，直接落在停尸台上。"
+      ],
+      "choices": [
+        { "text": "把金牙放回遗物袋：“清洗时脱落的。”", "requires_items": ["金牙"], "close": true, "remove_items": ["金牙"], "flags": { "day1_family_left": true, "returned_gold_tooth": true }, "effects": { "self": 1 }, "bubble": "她捏住袋口，没有道谢，去找欧阳补签。" },
+        { "text": "“送来的时候就没有。”", "close": true, "flags": { "day1_family_left": true, "concealed_gold_tooth": true }, "effects": { "taint": 1 }, "bubble": "她转身喊欧阳的名字。" }
+      ]
+    },
+    "day1_ouyang_after_family": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳拿着送尸单和家属留下的复写联走过来，脸色比油布棚顶还沉。",
+        "“单子上写了金牙。管理处这两个月正查死者遗物，你挑这个时候出岔子。”",
+        "他把一张盖章的薄纸拍在水盆旁：“下午去管理处说明。别让我替你编。”"
+      ],
+      "choices": [
+        { "text": "接过传票，不解释", "close": true, "gain_items": ["管理处传票"], "flags": { "day1_order_received": true, "unlocked_management_office": true }, "effects": { "self": 1 }, "bubble": "管理处。男尸的记忆里还有一家赌场。" },
+        { "text": "“我看见一个系红丝巾的女人。”", "close": true, "gain_items": ["管理处传票"], "flags": { "day1_order_received": true, "unlocked_management_office": true, "told_ouyang_red_scarf": true }, "effects": { "taint": 1, "yangtao": 1 }, "bubble": "欧阳看你的眼神变了，但传票没有收回。" }
+      ]
+    },
+    "day1_ouyang_returned_tooth": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳把家属补签的遗物袋提到光下，看见那颗刚被放回去的金牙。",
+        "“你把东西还回来了，这比藏着强。但你先动过它。”",
+        "他递来一张薄薄的盖章纸：“管理处最近盯这种事。去把你碰到血以后看见什么说明白，也许他们比我更想听。”"
+      ],
+      "choices": [
+        { "text": "收下管理处传票", "close": true, "gain_items": ["管理处传票"], "flags": { "day1_order_received": true, "unlocked_management_office": true }, "effects": { "self": 1 }, "bubble": "金牙还给了死者，红丝巾却没有还回去。" },
+        { "text": "“血里有一个像杨桃的女人。”", "close": true, "gain_items": ["管理处传票"], "flags": { "day1_order_received": true, "unlocked_management_office": true, "told_ouyang_red_scarf": true }, "effects": { "yangtao": 1 }, "bubble": "欧阳没有笑，也没有问杨桃是谁。" }
+      ]
+    },
+    "day1_ouyang_repeat": {
+      "mode": "event",
+      "title": "欧阳",
+      "body": [
+        "欧阳把送尸单折起来塞进内袋。",
+        "“管理处在外街。带上传票，别再碰这具尸体。回来以前，炉子换别人守。”"
+      ],
+      "choices": [
+        { "text": "离开", "close": true }
+      ]
+    },
+    "prologue_end": {
+      "mode": "cinematic",
+      "title": "序章结束",
+      "body": [
+        "夜班结束时，雨还在下。",
+        "焚化所院区重新安静下来：追悼厅、办公楼、小花园、宿舍楼，全都湿漉漉地沉着。",
+        "李谦平记得杨桃这个名字。",
+        "至于它从哪里来，明天再说。"
+      ],
+      "choices": [
+        { "text": "进入第一日：金牙男尸", "next": "day1_opening" },
+        { "text": "重新开始序章", "next": "opening", "reset": true }
+      ]
+    }
+  }
+}
+
+
