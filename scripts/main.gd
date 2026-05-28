@@ -635,12 +635,24 @@ func append_story_entry(scene: Dictionary, feedback: String = "") -> void:
 	entry.add_theme_constant_override("separation", 8)
 	history_box.add_child(entry)
 
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 12)
+	entry.add_child(row)
+
+	row.add_child(make_avatar_slot(scene))
+
+	var text_column := VBoxContainer.new()
+	text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_column.add_theme_constant_override("separation", 8)
+	row.add_child(text_column)
+
 	var heading := Label.new()
 	heading.text = String(scene.get("title", ""))
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.add_theme_font_size_override("font_size", 19)
 	heading.add_theme_color_override("font_color", Color(0.92, 0.88, 0.79))
-	entry.add_child(heading)
+	text_column.add_child(heading)
 
 	var body := RichTextLabel.new()
 	body.fit_content = true
@@ -649,7 +661,7 @@ func append_story_entry(scene: Dictionary, feedback: String = "") -> void:
 	body.text = "\n\n".join(scene.get("body", []))
 	body.add_theme_font_size_override("normal_font_size", 15)
 	body.add_theme_color_override("default_color", Color(0.85, 0.84, 0.79))
-	entry.add_child(body)
+	text_column.add_child(body)
 
 	if feedback != "":
 		var result := Label.new()
@@ -657,12 +669,38 @@ func append_story_entry(scene: Dictionary, feedback: String = "") -> void:
 		result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		result.add_theme_font_size_override("font_size", 14)
 		result.add_theme_color_override("font_color", Color(0.48, 0.84, 0.76))
-		entry.add_child(result)
+		text_column.add_child(result)
 
 	var divider := HSeparator.new()
 	divider.modulate = Color(0.30, 0.38, 0.39, 0.72)
 	entry.add_child(divider)
 	call_deferred("scroll_story_to_bottom")
+
+
+func make_avatar_slot(scene: Dictionary) -> Control:
+	var avatar := Panel.new()
+	avatar.custom_minimum_size = Vector2(58, 58)
+	avatar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	avatar.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.055, 0.058, 0.062, 0.82)
+	style.border_color = Color(0.34, 0.42, 0.42, 0.90)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	avatar.add_theme_stylebox_override("panel", style)
+
+	var mark := Label.new()
+	mark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mark.text = String(scene.get("avatar", ""))
+	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mark.add_theme_font_size_override("font_size", 13)
+	mark.add_theme_color_override("font_color", Color(0.62, 0.68, 0.66, 0.72))
+	avatar.add_child(mark)
+	return avatar
 
 
 func append_story_choice(text: String) -> void:
