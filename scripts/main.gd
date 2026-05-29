@@ -458,9 +458,9 @@ func build_main_menu_layout() -> void:
 	menu_panel.add_child(menu_title)
 
 	menu_subtitle = Label.new()
-	menu_subtitle.text = "雨还在"
-	menu_subtitle.position = Vector2(590, 142)
-	menu_subtitle.size = Vector2(110, 28)
+	menu_subtitle.text = "雨还在 / 浮城开场版"
+	menu_subtitle.position = Vector2(520, 142)
+	menu_subtitle.size = Vector2(250, 28)
 	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_subtitle.add_theme_font_size_override("font_size", 18)
 	menu_subtitle.add_theme_color_override("font_color", Color(0.40, 0.88, 0.80))
