@@ -6,18 +6,18 @@
     "yangtao": { "label": "杨桃疑点", "value": 0, "min": 0, "max": 6 }
   },
   "areas": [
-    { "id": "bed", "name": "床铺", "map": "room", "kind": "room", "x": 718, "y": 404, "w": 202, "h": 260, "scene": "room_bed", "approach": [595, 425], "scene_rules": [
+    { "id": "bed", "name": "床铺", "map": "room", "kind": "room", "x": 548, "y": 310, "w": 264, "h": 158, "scene": "room_bed", "approach": [505, 420], "scene_rules": [
       { "all_flags": ["chapter_day1", "burned_woman"], "scene": "day1_bed_after_burn" }
     ], "thought": "床铺被炉墙烘得发热，枕边压着一道潮痕。" },
-    { "id": "wall_newspaper", "name": "墙上旧报纸", "map": "room", "kind": "office", "x": 550, "y": 191, "w": 92, "h": 62, "scene": "room_wall_newspaper", "approach": [525, 338], "thought": "纸快烂了。" },
-    { "id": "cracked_mirror", "name": "裂镜", "map": "room", "kind": "front", "x": 724, "y": 191, "w": 92, "h": 60, "scene": "room_mirror", "approach": [660, 287], "thought": "镜里有水汽。" },
-    { "id": "repair_tools", "name": "补漏工具", "map": "room", "kind": "office", "x": 304, "y": 361, "w": 86, "h": 66, "scene": "room_tools", "approach": [364, 405], "thought": "昨晚修过屋顶。" },
-    { "id": "diary", "name": "日记本", "map": "room", "kind": "office", "x": 493, "y": 261, "w": 62, "h": 42, "scene": "room_diary", "approach": [492, 352], "hidden_if": "has_diary", "thought": "别忘了日记。" },
-    { "id": "basin", "name": "漏水盆", "map": "room", "kind": "front", "x": 266, "y": 479, "w": 66, "h": 58, "scene": "room_basin", "approach": [340, 472], "thought": "一滴，两滴。" },
-    { "id": "raincoat", "name": "雨衣", "map": "room", "kind": "front", "x": 220, "y": 343, "w": 54, "h": 146, "scene": "room_raincoat", "approach": [295, 382], "hidden_if": "has_raincoat", "thought": "夜里有雨。" },
-    { "id": "furnace_key", "name": "炉房钥匙", "map": "room", "kind": "office", "x": 521, "y": 273, "w": 42, "h": 36, "scene": "room_key", "approach": [520, 352], "hidden_if": "has_furnace_key", "thought": "钥匙别落。" },
+    { "id": "wall_newspaper", "name": "墙上的字", "map": "room", "kind": "office", "x": 404, "y": 136, "w": 332, "h": 128, "scene": "room_yangtao_wall", "approach": [482, 322], "thought": "杨桃。" },
+    { "id": "cracked_mirror", "name": "裂镜", "map": "room", "kind": "front", "x": 782, "y": 214, "w": 72, "h": 78, "scene": "room_mirror", "approach": [720, 338], "thought": "镜里有水汽。" },
+    { "id": "repair_tools", "name": "补漏工具", "map": "room", "kind": "office", "x": 727, "y": 440, "w": 166, "h": 108, "scene": "room_tools", "approach": [700, 475], "thought": "昨晚修过屋顶。" },
+    { "id": "diary", "name": "日记本", "map": "room", "kind": "office", "x": 790, "y": 318, "w": 64, "h": 48, "scene": "room_diary", "approach": [722, 386], "hidden_if": "has_diary", "thought": "别忘了日记。" },
+    { "id": "basin", "name": "漏水盆", "map": "room", "kind": "front", "x": 423, "y": 308, "w": 78, "h": 70, "scene": "room_basin", "approach": [430, 413], "thought": "一滴，两滴。" },
+    { "id": "raincoat", "name": "雨衣", "map": "room", "kind": "front", "x": 155, "y": 275, "w": 86, "h": 158, "scene": "room_raincoat", "approach": [285, 360], "hidden_if": "has_raincoat", "thought": "夜里有雨。" },
+    { "id": "furnace_key", "name": "炉房钥匙", "map": "room", "kind": "office", "x": 850, "y": 358, "w": 42, "h": 36, "scene": "room_key", "approach": [722, 386], "hidden_if": "has_furnace_key", "thought": "钥匙别落。" },
     { "name": "白班送尸单", "map": "room", "kind": "office", "x": 550, "y": 274, "w": 44, "h": 34, "scene": "day1_delivery_note", "approach": [550, 352], "visible_if": "chapter_day1", "thought": "谁把单子塞进来的？" },
-    { "name": "房门", "map": "room", "kind": "front", "x": 469, "y": 616, "w": 140, "h": 74, "scene": "to_corridor", "auto_to": "explore_corridor", "approach": [469, 548] },
+    { "name": "房门", "map": "room", "kind": "front", "x": 140, "y": 260, "w": 112, "h": 178, "scene": "to_corridor", "auto_to": "explore_corridor", "approach": [272, 358] },
 
     { "name": "耳房门", "map": "corridor", "kind": "room", "x": 158, "y": 444, "w": 102, "h": 130, "segment": [[124, 504], [184, 519]], "thickness": 10, "scene": "to_room", "auto_to": "explore_room_from_corridor", "auto_distance": 8, "approach": [204, 491], "scene_rules": [
       { "flag": "chapter_day1", "scene": "explore_room_day1_from_corridor" }
@@ -160,34 +160,90 @@
     },
     "opening": {
       "mode": "black",
-      "title": "序章：雨还在",
-      "duration": 4.6,
+      "title": "浮城",
+      "image": "res://assets/opening_illustrations/opening_01_fucheng_ship_v2_grounded.png",
+      "duration": 5.8,
+      "next": "opening_rain",
+      "skip_to": "explore_room",
+      "body": [
+        "浮城像一艘船。",
+        "也有人说不是。",
+        "他们说，船不会自己往海里去，是岸在一点点离开。"
+      ]
+    },
+    "opening_rain": {
+      "mode": "black",
+      "title": "雨",
+      "image": "res://assets/opening_illustrations/opening_02_rain_diary_street.png",
+      "duration": 7.0,
+      "next": "opening_crowd",
+      "skip_to": "explore_room",
+      "body": [
+        "大雨停下以后，浮城没有沉，也没有走。",
+        "它只是湿着，胀着，像一艘忘了靠岸的船。",
+        "后来人们知道，雨不只会打湿衣服。",
+        "它会把一个人身上的事，冲到另一个人身上。"
+      ]
+    },
+    "opening_crowd": {
+      "mode": "black",
+      "title": "水路",
+      "image": "res://assets/opening_illustrations/opening_03_fucheng_crowd.png",
+      "duration": 7.0,
+      "next": "opening_crematorium",
+      "skip_to": "explore_room",
+      "body": [
+        "水路通向每一种人。",
+        "做买卖的，逃命的，传教的，赌钱的，倒卖记忆的。",
+        "他们都在这里过夜，也都怕第二天醒来时，自己少了一块。"
+      ]
+    },
+    "opening_crematorium": {
+      "mode": "black",
+      "title": "焚化所",
+      "image": "res://assets/painted_scenes/prologue_05_crematorium_exterior.png",
+      "duration": 6.4,
+      "next": "opening_wake",
+      "skip_to": "explore_room",
+      "body": [
+        "城边有间国办焚化所。",
+        "死人送来，登记，交班，进炉。",
+        "烧尸体不离奇。在浮城，活人才更难认。"
+      ]
+    },
+    "opening_wake": {
+      "mode": "black",
+      "title": "李谦平耳房",
+      "image": "res://assets/opening_illustrations/opening_04_ear_room_yangtao_v3_overlay.png",
+      "duration": 8.0,
       "next": "opening_shift_call",
       "skip_to": "explore_room",
       "body": [
-        "雨还在。",
-        "大雨停歇后的第十五年，浮城仍旧潮湿。",
-        "这里的人出门带伞，睡前写日记。",
-        "不是为了记住日子，是为了记住自己。"
+        "李谦平醒来时，先看门闩。",
+        "门从里面锁着。雨衣挂在门后，是干的。",
+        "床边的盆接着屋顶漏水。老人说，过了梁缝的水不算雨。",
+        "然后他看见自己的右袖。湿的。",
+        "墙上写满了：杨桃。"
       ]
     },
     "opening_shift_call": {
       "mode": "black",
       "title": "门外",
-      "duration": 5.2,
+      "image": "res://assets/painted_scenes/prologue_07_handover_ledger.png",
+      "duration": 6.2,
       "next": "explore_room",
       "skip_to": "explore_room",
       "body": [
         "门外先是敲墙。两下，很轻。",
-        "老张压低声音：“李谦平，醒着没？帮我顶一夜。”",
-        "“就一夜。明早请你吃粉。”",
-        "脚步声往走廊那头挪开，像怕他真的开门。"
+        "老张压低声音：“李谦平，醒着没？”",
+        "“今晚有具外地女尸。单子湿了，你接班，按规矩烧。”",
+        "他停了停，又说：“别看墙了。先签交班簿。”"
       ]
     },
     "explore_room": {
       "mode": "explore",
       "map": "room",
-      "spawn": [520, 455],
+      "spawn": [420, 455],
       "title": "李谦平耳房",
       "body": [],
       "hint": "墙后有炉子的热，门外有人催。屋里有些东西像昨晚留下的。"
@@ -195,7 +251,7 @@
     "explore_room_from_corridor": {
       "mode": "explore",
       "map": "room",
-      "spawn": [469, 545],
+      "spawn": [292, 360],
       "title": "李谦平耳房",
       "body": [],
       "hint": "搪瓷盆还在接水。墙后炉热隔着一层潮气。"
@@ -203,7 +259,7 @@
     "explore_room_day1": {
       "mode": "explore",
       "map": "room",
-      "spawn": [520, 455],
+      "spawn": [420, 455],
       "title": "李谦平耳房 / 次日清晨",
       "body": [],
       "hint": "门缝下塞进来一张白班送尸单。床边和昨夜已经不一样了。"
@@ -211,7 +267,7 @@
     "explore_room_day1_from_corridor": {
       "mode": "explore",
       "map": "room",
-      "spawn": [469, 545],
+      "spawn": [292, 360],
       "title": "李谦平耳房 / 次日清晨",
       "body": [],
       "hint": "送尸单仍在桌边。昨夜的事没有因为天亮就消失。"
@@ -479,17 +535,18 @@
         { "text": "收起纸条", "close": true }
       ]
     },
-    "room_wall_newspaper": {
+    "room_yangtao_wall": {
       "mode": "event",
-      "title": "墙上旧报纸",
+      "title": "墙上的字",
       "body": [
-        "旧报纸被钉在墙上挡潮，字从水渍里浮出来。",
-        "标题写着：雨后失认人员登记办法试行。下面一行小字被霉斑吃掉，只剩“日记”“证明人”“不得冒领”。",
-        "李谦平记不起这张报纸是什么时候贴上去的。"
+        "墙皮被潮气泡得发胀。那些字不是印上去的，是一笔一笔写上去的。",
+        "杨桃。杨桃。杨桃。",
+        "有的墨迹很旧，像早就渗进墙里；有的却新得发亮，像昨夜刚被人用湿手指抹开。",
+        "李谦平不记得自己写过，也不记得这个名字该让他想起谁。"
       ],
       "choices": [
-        { "text": "把边角按回墙上", "close": true, "effects": { "self": 1 } },
-        { "text": "盯着“不得冒领”看一会儿", "close": true, "effects": { "taint": 1 } }
+        { "text": "摸一下最新的那一笔", "close": true, "effects": { "taint": 1 }, "flags": { "checked_yangtao_wall": true }, "bubble": "指尖没有墨，只有墙灰和潮气。" },
+        { "text": "退开，先看日记", "close": true, "effects": { "self": 1 }, "flags": { "checked_yangtao_wall": true } }
       ]
     },
     "room_mirror": {

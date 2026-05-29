@@ -161,21 +161,30 @@ func load_config() -> void:
 func load_assets() -> void:
 	menu_background = load_image_texture("res://assets/backgrounds/main_menu_layout_v2.png")
 	map_backgrounds = {
-		"room": load_image_texture("res://assets/backgrounds/ear_room_high_angle_v1.png"),
-		"corridor": load_image_texture("res://assets/backgrounds/corridor_high_angle_v2.png"),
-		"garden": load_image_texture("res://assets/backgrounds/garden_high_angle_v2.png"),
-		"junction": load_image_texture("res://assets/backgrounds/junction_high_angle_v1.png"),
-		"junction_footprints": load_image_texture("res://assets/backgrounds/junction_footprints_high_angle_v1.png"),
-		"office1": load_image_texture("res://assets/backgrounds/office1_high_angle_v1.png"),
-		"common_office": load_image_texture("res://assets/backgrounds/common_office_high_angle_v1.png"),
-		"office2": load_image_texture("res://assets/backgrounds/office2_high_angle_v1.png"),
-		"furnace": load_image_texture("res://assets/backgrounds/furnace_high_angle_v2.png"),
-		"furnace_uncovered": load_image_texture("res://assets/backgrounds/furnace_uncovered_high_angle_v1.png")
+		"room": load_image_texture("res://assets/stylized_maps/map_ear_room_v3_stylized.png"),
+		"corridor": load_image_texture("res://assets/painted_scenes/scene_rear_corridor_v2_painted.png"),
+		"garden": load_image_texture("res://assets/painted_scenes/scene_garden_v2_painted.png"),
+		"junction": load_image_texture("res://assets/stylized_maps/map_fork_path_v3_stylized.png"),
+		"junction_footprints": load_image_texture("res://assets/stylized_maps/map_fork_path_v3_stylized.png"),
+		"office1": load_image_texture("res://assets/stylized_maps/map_office_first_floor_v3_stylized.png"),
+		"common_office": load_image_texture("res://assets/stylized_maps/map_office_first_floor_v3_stylized.png"),
+		"office2": load_image_texture("res://assets/stylized_maps/map_office_second_floor_v3_stylized.png"),
+		"furnace": load_image_texture("res://assets/stylized_maps/map_cremation_hall_before_accident_v3_stylized.png"),
+		"furnace_uncovered": load_image_texture("res://assets/stylized_maps/map_cremation_hall_before_accident_v3_stylized.png"),
+		"furnace_accident": load_image_texture("res://assets/painted_scenes/scene_cremation_hall_after_accident_v2_painted.png")
 	}
 
 
 func load_image_texture(path: String) -> Texture2D:
+	var image := Image.new()
+	var error := image.load(ProjectSettings.globalize_path(path))
+	if error == OK:
+		return ImageTexture.create_from_image(image)
+
 	var texture: Texture2D = load(path) as Texture2D
+	if texture != null:
+		return texture
+
 	if texture == null:
 		push_warning("Cannot load image: %s" % path)
 		return null
@@ -1062,15 +1071,16 @@ func map_collision_data(map_id: String) -> Dictionary:
 		"room":
 			return {
 				"walk": [
-					Rect2(300, 333, 385, 220),
-					Rect2(267, 444, 445, 118),
-					Rect2(414, 550, 112, 97)
+					Rect2(180, 325, 622, 215),
+					Rect2(240, 260, 340, 132),
+					Rect2(315, 430, 560, 142),
+					Rect2(150, 286, 170, 122)
 				],
 				"block": [
-					Rect2(620, 292, 202, 254),
-					Rect2(191, 268, 126, 181),
-					Rect2(384, 231, 190, 100),
-					Rect2(230, 445, 72, 86)
+					Rect2(522, 294, 300, 176),
+					Rect2(716, 432, 204, 124),
+					Rect2(300, 220, 96, 148),
+					Rect2(132, 342, 82, 92)
 				]
 			}
 		"corridor":
@@ -1452,16 +1462,34 @@ func draw_menu_scene() -> void:
 
 
 func draw_black_scene() -> void:
-	draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.02, 0.018, 0.016))
 	var scene: Dictionary = config["scenes"].get(scene_id, {})
+	var image_path := String(scene.get("image", ""))
+	if image_path != "":
+		var texture: Texture2D = load_image_texture(image_path)
+		if texture != null:
+			draw_texture_rect(texture, Rect2(Vector2.ZERO, Vector2(1280, 720)), false)
+		else:
+			draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.02, 0.018, 0.016))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.0, 0.0, 0.0, 0.30))
+		draw_rect(Rect2(Vector2(0, 458), Vector2(1280, 262)), Color(0.0, 0.0, 0.0, 0.42))
+	else:
+		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.02, 0.018, 0.016))
 	var lines: Array = scene.get("body", [])
-	var y := 245.0
+	var y := 500.0 if image_path != "" else 245.0
+	if image_path != "":
+		var title_text := String(scene.get("title", ""))
+		if title_text != "":
+			draw_string(ThemeDB.fallback_font, Vector2(92, 462), title_text, HORIZONTAL_ALIGNMENT_LEFT, 760, 24, Color(0.80, 0.73, 0.62))
 	for line in lines:
-		draw_string(ThemeDB.fallback_font, Vector2(220, y), String(line), HORIZONTAL_ALIGNMENT_LEFT, 840, 26, Color(0.86, 0.82, 0.74))
-		y += 58.0
+		var x := 92.0 if image_path != "" else 220.0
+		var width := 1040 if image_path != "" else 840
+		draw_string(ThemeDB.fallback_font, Vector2(x, y), String(line), HORIZONTAL_ALIGNMENT_LEFT, width, 24, Color(0.90, 0.86, 0.76))
+		y += 34.0
 
 
 func active_map_background_id(map_id: String) -> String:
+	if map_id == "furnace" and bool(flags.get("roof_broken", false)):
+		return "furnace_accident"
 	if map_id == "furnace" and bool(flags.get("body_uncovered", false)) and not bool(flags.get("body_loaded", false)):
 		return "furnace_uncovered"
 	if map_id == "junction" and (
@@ -1483,6 +1511,8 @@ func draw_map_background(map_id: String) -> bool:
 
 func draw_room_map() -> void:
 	if draw_map_background("room"):
+		if not bool(flags.get("chapter_day1", false)):
+			draw_room_yangtao_marks()
 		return
 
 	draw_rect(Rect2(Vector2(110, 90), Vector2(800, 520)), Color(0.13, 0.11, 0.09))
@@ -1493,6 +1523,29 @@ func draw_room_map() -> void:
 		var x := 160.0 + i * 38.0
 		draw_line(Vector2(x, 92), Vector2(x - 18, 160), Color(0.42, 0.52, 0.50, 0.10), 1.0)
 	draw_string(ThemeDB.fallback_font, Vector2(390, 76), "李谦平耳房", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.72, 0.65, 0.54))
+
+
+func draw_room_yangtao_marks() -> void:
+	var marks := [
+		{"pos": Vector2(430, 155), "size": 26, "rot": -0.11, "alpha": 0.58},
+		{"pos": Vector2(520, 178), "size": 22, "rot": 0.05, "alpha": 0.44},
+		{"pos": Vector2(610, 145), "size": 30, "rot": 0.08, "alpha": 0.50},
+		{"pos": Vector2(710, 200), "size": 24, "rot": -0.07, "alpha": 0.42},
+		{"pos": Vector2(480, 235), "size": 20, "rot": 0.10, "alpha": 0.34}
+	]
+	for raw_mark in marks:
+		var mark: Dictionary = raw_mark
+		draw_set_transform(mark["pos"], float(mark["rot"]), Vector2.ONE)
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2.ZERO,
+			"杨桃",
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			int(mark["size"]),
+			Color(0.48, 0.18, 0.14, float(mark["alpha"]))
+		)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func draw_corridor_map() -> void:
@@ -1621,9 +1674,7 @@ func draw_office2_map() -> void:
 
 func draw_furnace_map() -> void:
 	if draw_map_background("furnace"):
-		if bool(flags.get("roof_broken", false)):
-			draw_furnace_accident_overlay()
-		else:
+		if not bool(flags.get("roof_broken", false)):
 			draw_furnace_controls()
 		return
 
