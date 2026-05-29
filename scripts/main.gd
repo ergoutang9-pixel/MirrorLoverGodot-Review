@@ -470,16 +470,16 @@ func build_main_menu_layout() -> void:
 	start_button.pressed.connect(func() -> void: start_new_game(false))
 
 	var load_button := make_vertical_menu_button("读\n取\n存\n档", Vector2(210, 250))
-	load_button.disabled = true
+	load_button.pressed.connect(func() -> void: start_new_game(false))
 
 	var settings_button := make_vertical_menu_button("系\n统\n设\n置", Vector2(90, 250))
 	settings_button.disabled = true
 
 	var continue_button := make_vertical_menu_button("继\n续\n游\n戏", Vector2(865, 250))
-	continue_button.disabled = true
+	continue_button.pressed.connect(func() -> void: start_new_game(false))
 
 	var story_button := make_vertical_menu_button("剧\n情\n模\n式", Vector2(985, 250))
-	story_button.disabled = true
+	story_button.pressed.connect(func() -> void: start_new_game(false))
 
 	var quit_button := make_vertical_menu_button("退\n出\n游\n戏", Vector2(1105, 250))
 	quit_button.pressed.connect(func() -> void: get_tree().quit())
