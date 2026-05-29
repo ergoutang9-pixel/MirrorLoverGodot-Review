@@ -227,17 +227,23 @@
       ]
     },
     "opening_shift_call": {
-      "mode": "black",
-      "title": "门外",
-      "image": "res://assets/painted_scenes/prologue_07_handover_ledger.png",
-      "duration": 6.2,
-      "next": "explore_room",
-      "skip_to": "explore_room",
+      "mode": "event",
+      "interaction": "locked",
+      "map": "room",
+      "spawn": [420, 455],
+      "title": "老张",
+      "avatar": "张",
       "body": [
-        "门外先是敲墙。两下，很轻。",
-        "老张压低声音：“李谦平，醒着没？”",
-        "“今晚有具外地女尸。单子湿了，你接班，按规矩烧。”",
-        "他停了停，又说：“别看墙了。先签交班簿。”"
+        "墙外先是敲了两下。很轻，像怕把屋里另外什么东西也叫醒。",
+        "“李谦平，醒着没？”",
+        "李谦平没有答。他看着墙上的“杨桃”。",
+        "老张的声音贴着墙皮钻进来：“今晚有具外地女尸。单子湿了，你接班，按规矩烧。”",
+        "李谦平问：“我昨夜是不是淋了雨？”",
+        "墙外静了一瞬。",
+        "“别看墙了。”老张说，“先签交班簿。”"
+      ],
+      "choices": [
+        { "text": "起身", "next": "explore_room" }
       ]
     },
     "explore_room": {

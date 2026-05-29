@@ -95,6 +95,9 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event := event as InputEventKey
+		if mode == "black" and (key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE):
+			advance_black_scene()
+			return
 		if key_event.keycode == KEY_ESCAPE and mode == "event" and interaction_can_close():
 			close_current_interaction()
 			return
@@ -106,6 +109,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if mode == "black":
+			advance_black_scene()
+			return
 		var mouse_event := event as InputEventMouseButton
 		var click: Vector2 = (mouse_event.position - WORLD_VIEW_OFFSET) / WORLD_SCALE
 		if mode == "event" and interaction_can_close() and Rect2(Vector2.ZERO, Vector2(WORLD_WIDTH, 720.0)).has_point(click):
@@ -528,7 +534,7 @@ func render_scene(id: String, keep_position: bool = false) -> void:
 			diary_button.visible = false
 		black_timer = float(scene.get("duration", 5.0))
 		black_next = String(scene.get("next", ""))
-		skip_button.visible = black_next != "" or String(scene.get("skip_to", "")) != ""
+		skip_button.visible = bool(scene.get("show_skip", false)) and (black_next != "" or String(scene.get("skip_to", "")) != "")
 		queue_redraw()
 		return
 
@@ -910,6 +916,13 @@ func skip_current_scene() -> void:
 	var target := String(scene.get("skip_to", black_next))
 	if target != "":
 		render_scene(target)
+
+
+func advance_black_scene() -> void:
+	if mode != "black":
+		return
+	if black_next != "":
+		render_scene(black_next)
 
 
 func return_to_explore() -> void:
@@ -1485,6 +1498,8 @@ func draw_black_scene() -> void:
 		var width := 1040 if image_path != "" else 840
 		draw_string(ThemeDB.fallback_font, Vector2(x, y), String(line), HORIZONTAL_ALIGNMENT_LEFT, width, 24, Color(0.90, 0.86, 0.76))
 		y += 34.0
+	if black_next != "" and not skip_button.visible:
+		draw_string(ThemeDB.fallback_font, Vector2(1116, 680), "点击继续", HORIZONTAL_ALIGNMENT_RIGHT, 92, 16, Color(0.78, 0.73, 0.64, 0.62))
 
 
 func active_map_background_id(map_id: String) -> String:
