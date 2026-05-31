@@ -27,12 +27,15 @@ var bubble_text := ""
 var bubble_timer := 0.0
 var black_timer := 0.0
 var black_next := ""
+var black_auto_advance := false
 var transition_cooldown := 0.0
 var portals_armed := true
 var choice_buttons: Array[Button] = []
 var pending_overlay_feedback := ""
 var active_interaction := "none"
 var active_exit_flags: Dictionary = {}
+var active_stage := ""
+var sequence_page_index := 0
 
 var story_panel: Panel
 var story_content: MarginContainer
@@ -59,6 +62,7 @@ var map_title_label: Label
 var bubble_label: Label
 var map_backgrounds: Dictionary = {}
 var menu_background: Texture2D
+var texture_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -72,8 +76,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if mode == "black":
-		black_timer -= delta
-		if black_timer <= 0.0 and black_next != "":
+		if black_auto_advance:
+			black_timer -= delta
+		if black_auto_advance and black_timer <= 0.0 and black_next != "":
 			render_scene(black_next)
 		return
 
@@ -146,13 +151,14 @@ func is_movement_key(keycode: Key) -> bool:
 
 
 func _draw() -> void:
-	if mode != "menu" and mode != "black":
+	var draw_world := mode != "menu" and mode != "black" and active_stage == ""
+	if draw_world:
 		draw_set_transform(WORLD_VIEW_OFFSET, 0.0, Vector2(WORLD_SCALE, WORLD_SCALE))
 	draw_compound()
-	draw_items()
-	draw_player()
-	draw_foreground()
-	if mode != "menu" and mode != "black":
+	if draw_world:
+		draw_items()
+		draw_player()
+		draw_foreground()
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -182,19 +188,23 @@ func load_assets() -> void:
 
 
 func load_image_texture(path: String) -> Texture2D:
+	if texture_cache.has(path):
+		return texture_cache[path]
+
+	var imported_texture: Texture2D = load(path) as Texture2D
+	if imported_texture != null:
+		texture_cache[path] = imported_texture
+		return imported_texture
+
 	var image := Image.new()
 	var error := image.load(ProjectSettings.globalize_path(path))
 	if error == OK:
-		return ImageTexture.create_from_image(image)
-
-	var texture: Texture2D = load(path) as Texture2D
-	if texture != null:
+		var texture := ImageTexture.create_from_image(image)
+		texture_cache[path] = texture
 		return texture
 
-	if texture == null:
-		push_warning("Cannot load image: %s" % path)
-		return null
-	return texture
+	push_warning("Cannot load image: %s" % path)
+	return null
 
 
 func reset_game() -> void:
@@ -507,12 +517,47 @@ func make_vertical_menu_button(text: String, position: Vector2) -> Button:
 	return button
 
 
-func render_scene(id: String, keep_position: bool = false) -> void:
+func scene_for_current_page(scene: Dictionary) -> Dictionary:
+	if not scene.has("pages"):
+		return scene
+
+	var pages: Array = scene.get("pages", [])
+	if pages.is_empty():
+		return scene
+
+	sequence_page_index = clampi(sequence_page_index, 0, pages.size() - 1)
+	var page: Dictionary = pages[sequence_page_index]
+	var display_scene := scene.duplicate(true)
+
+	for key in page.keys():
+		display_scene[key] = page[key]
+
+	if not page.has("choices"):
+		if sequence_page_index < pages.size() - 1:
+			display_scene["choices"] = [
+				{
+					"text": String(page.get("continue_text", "继续")),
+					"advance_page": true,
+					"silent": true
+				}
+			]
+		else:
+			display_scene["choices"] = scene.get("choices", [])
+
+	return display_scene
+
+
+func render_scene(id: String, keep_position: bool = false, keep_sequence_page: bool = false) -> void:
 	scene_id = id
 	var scene: Dictionary = config["scenes"][scene_id]
 	mode = scene.get("mode", "event")
 	apply_flags(scene.get("flags", {}))
+	if not keep_sequence_page:
+		sequence_page_index = 0
+	var display_scene := scene_for_current_page(scene)
+	active_stage = String(display_scene.get("stage", ""))
 	if mode == "menu":
+		active_stage = ""
 		menu_panel.visible = true
 		story_panel.visible = false
 		backpack_panel.visible = false
@@ -526,6 +571,7 @@ func render_scene(id: String, keep_position: bool = false) -> void:
 
 	menu_panel.visible = false
 	if mode == "black":
+		active_stage = ""
 		story_panel.visible = false
 		backpack_panel.visible = false
 		prompt_label.visible = false
@@ -534,12 +580,13 @@ func render_scene(id: String, keep_position: bool = false) -> void:
 			diary_button.visible = false
 		black_timer = float(scene.get("duration", 5.0))
 		black_next = String(scene.get("next", ""))
+		black_auto_advance = bool(scene.get("auto_advance", false))
 		skip_button.visible = bool(scene.get("show_skip", false)) and (black_next != "" or String(scene.get("skip_to", "")) != "")
 		queue_redraw()
 		return
 
 	skip_button.visible = false
-	backpack_panel.visible = true
+	backpack_panel.visible = active_stage == ""
 	if scene.has("map"):
 		current_map = String(scene["map"])
 	if scene.has("spawn") and not keep_position:
@@ -553,30 +600,32 @@ func render_scene(id: String, keep_position: bool = false) -> void:
 	story_panel.visible = mode != "explore"
 	story_content.visible = mode != "explore"
 	prompt_label.visible = false
-	map_title_label.visible = true
+	map_title_label.visible = active_stage == ""
 	map_title_label.text = map_display_name()
 
 	var feedback := pending_overlay_feedback
 	pending_overlay_feedback = ""
 	if mode != "explore":
 		prepare_story_panel()
-		append_story_entry(scene, feedback)
-		configure_interaction(scene)
+		if scene.has("pages") and bool(scene.get("replace_history", true)):
+			clear_story_history()
+		append_story_entry(display_scene, feedback)
+		configure_interaction(display_scene)
 	else:
 		active_interaction = "none"
 		active_exit_flags.clear()
 		action_prompt_label.visible = false
 		story_close_button.visible = false
-	title_label.text = scene.get("title", "")
-	body_label.text = "\n\n".join(scene.get("body", []))
+	title_label.text = display_scene.get("title", "")
+	body_label.text = "\n\n".join(display_scene.get("body", []))
 	effects_label.text = ""
 	render_stats()
 	render_inventory()
-	if mode != "explore" and scene.has("resume_choices_from"):
-		var choice_source: Dictionary = config["scenes"].get(String(scene["resume_choices_from"]), {})
+	if mode != "explore" and display_scene.has("resume_choices_from"):
+		var choice_source: Dictionary = config["scenes"].get(String(display_scene["resume_choices_from"]), {})
 		render_choices(choice_source.get("choices", []))
 	elif (mode == "event" or mode == "cinematic") and active_interaction != "passive":
-		render_choices(scene.get("choices", []))
+		render_choices(display_scene.get("choices", []))
 	else:
 		render_choices([])
 
@@ -855,7 +904,13 @@ func choose(choice: Dictionary) -> void:
 		reset_game()
 		return
 
-	append_story_choice(String(choice.get("text", "")))
+	if choice.get("advance_page", false):
+		sequence_page_index += 1
+		render_scene(scene_id, true, true)
+		return
+
+	if not bool(choice.get("silent", false)):
+		append_story_choice(String(choice.get("text", "")))
 	if choice.has("check"):
 		resolve_check(choice)
 		return
@@ -1430,6 +1485,10 @@ func draw_compound() -> void:
 		draw_black_scene()
 		return
 
+	if active_stage != "":
+		draw_stage_scene(active_stage)
+		return
+
 	draw_rect(Rect2(Vector2.ZERO, Vector2(1040, 720)), Color(0.075, 0.070, 0.060))
 
 	if current_map == "room":
@@ -1450,6 +1509,30 @@ func draw_compound() -> void:
 		draw_furnace_map()
 	else:
 		draw_garden_map()
+
+
+func draw_stage_scene(stage_id: String) -> void:
+	draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.012, 0.014, 0.018))
+	if stage_id == "rain_wall":
+		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.025, 0.030, 0.034))
+		draw_rect(Rect2(Vector2(0, 458), Vector2(1280, 262)), Color(0.006, 0.007, 0.009, 0.72))
+		draw_rect(Rect2(Vector2(0, 0), Vector2(1280, 720)), Color(0.0, 0.0, 0.0, 0.24))
+		for i in range(0, 72):
+			var x := float((i * 97) % 1120)
+			var y := float((i * 53) % 760) - 40.0
+			var alpha := 0.12 + float(i % 5) * 0.018
+			draw_line(Vector2(x, y), Vector2(x + 34.0, y + 106.0), Color(0.46, 0.68, 0.70, alpha), 1.2)
+		for i in range(0, 9):
+			var y2 := 112.0 + float(i) * 58.0
+			draw_line(Vector2(60, y2), Vector2(910, y2 + sin(float(i) * 1.7) * 15.0), Color(0.31, 0.37, 0.36, 0.10), 2.0)
+		draw_rect(Rect2(Vector2(106, 118), Vector2(430, 390)), Color(0.06, 0.055, 0.052, 0.38))
+		draw_rect(Rect2(Vector2(104, 116), Vector2(430, 390)), Color(0.38, 0.12, 0.09, 0.24), false, 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(156, 215), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color(0.48, 0.08, 0.06, 0.38))
+		draw_string(ThemeDB.fallback_font, Vector2(304, 318), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 42, Color(0.48, 0.08, 0.06, 0.30))
+		draw_string(ThemeDB.fallback_font, Vector2(530, 248), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.48, 0.08, 0.06, 0.18))
+		draw_line(Vector2(0, 610), Vector2(936, 548), Color(0.13, 0.16, 0.16, 0.42), 3.0)
+		draw_circle(Vector2(680, 460), 130.0, Color(0.10, 0.16, 0.17, 0.12))
+		draw_rect(Rect2(Vector2(936, 0), Vector2(344, 720)), Color(0.0, 0.0, 0.0, 0.50))
 
 
 func draw_menu_scene() -> void:
@@ -1483,19 +1566,21 @@ func draw_black_scene() -> void:
 			draw_texture_rect(texture, Rect2(Vector2.ZERO, Vector2(1280, 720)), false)
 		else:
 			draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.02, 0.018, 0.016))
-		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.0, 0.0, 0.0, 0.30))
-		draw_rect(Rect2(Vector2(0, 458), Vector2(1280, 262)), Color(0.0, 0.0, 0.0, 0.42))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.0, 0.0, 0.0, 0.16))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 118)), Color(0.0, 0.0, 0.0, 0.18))
+		draw_rect(Rect2(Vector2(56, 420), Vector2(740, 236)), Color(0.0, 0.0, 0.0, 0.54))
+		draw_rect(Rect2(Vector2(56, 420), Vector2(740, 236)), Color(0.52, 0.43, 0.30, 0.42), false, 1.0)
 	else:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.02, 0.018, 0.016))
 	var lines: Array = scene.get("body", [])
-	var y := 500.0 if image_path != "" else 245.0
+	var y := 488.0 if image_path != "" else 245.0
 	if image_path != "":
 		var title_text := String(scene.get("title", ""))
 		if title_text != "":
-			draw_string(ThemeDB.fallback_font, Vector2(92, 462), title_text, HORIZONTAL_ALIGNMENT_LEFT, 760, 24, Color(0.80, 0.73, 0.62))
+			draw_string(ThemeDB.fallback_font, Vector2(88, 456), title_text, HORIZONTAL_ALIGNMENT_LEFT, 660, 24, Color(0.86, 0.76, 0.58))
 	for line in lines:
-		var x := 92.0 if image_path != "" else 220.0
-		var width := 1040 if image_path != "" else 840
+		var x := 88.0 if image_path != "" else 220.0
+		var width := 660 if image_path != "" else 840
 		draw_string(ThemeDB.fallback_font, Vector2(x, y), String(line), HORIZONTAL_ALIGNMENT_LEFT, width, 24, Color(0.90, 0.86, 0.76))
 		y += 34.0
 	if black_next != "" and not skip_button.visible:
