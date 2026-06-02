@@ -38,15 +38,15 @@
     ] },
 
     { "name": "回宿舍走廊", "map": "garden", "kind": "dorm", "x": 153, "y": 406, "w": 96, "h": 142, "segment": [[118, 445], [191, 462]], "thickness": 14, "scene": "to_corridor_from_garden", "auto_to": "explore_corridor_from_garden", "auto_distance": 14, "approach": [205, 457] },
-    { "name": "杨桃树", "map": "garden", "kind": "front", "x": 536, "y": 340, "w": 166, "h": 176, "scene": "garden_tree_desc", "approach": [531, 455], "thought": "果子砸在石地上。" },
-    { "name": "小水池", "map": "garden", "kind": "front", "x": 348, "y": 245, "w": 138, "h": 98, "scene": "garden_pond_desc", "approach": [356, 329], "scene_rules": [
+    { "name": "杨桃树", "map": "garden", "kind": "front", "x": 356, "y": 244, "w": 232, "h": 206, "scene": "garden_tree_desc", "approach": [424, 456], "thought": "果子砸在石地上。" },
+    { "name": "小水池", "map": "garden", "kind": "front", "x": 704, "y": 292, "w": 150, "h": 126, "scene": "garden_pond_desc", "approach": [676, 386], "scene_rules": [
       { "flag": "garden_rain_touched", "scene": "garden_pond_rain_touched" }
     ], "thought": "池面上全是细雨。" },
-    { "name": "湿长椅", "map": "garden", "kind": "front", "x": 680, "y": 430, "w": 108, "h": 62, "scene": "garden_bench_desc", "approach": [615, 450], "thought": "长椅还带着体温吗。" },
-    { "name": "排水沟", "map": "garden", "kind": "office", "x": 710, "y": 450, "w": 96, "h": 210, "segment": [[676, 360], [748, 542]], "thickness": 18, "scene": "garden_drain_desc", "approach": [664, 455], "scene_rules": [
+    { "name": "湿长椅", "map": "garden", "kind": "front", "x": 204, "y": 370, "w": 110, "h": 62, "scene": "garden_bench_desc", "approach": [286, 438], "thought": "长椅还带着体温吗。" },
+    { "name": "排水沟", "map": "garden", "kind": "office", "x": 548, "y": 304, "w": 116, "h": 286, "segment": [[600, 284], [566, 602]], "thickness": 26, "scene": "garden_drain_desc", "approach": [528, 454], "scene_rules": [
       { "flag": "garden_rain_touched", "scene": "garden_drain_rain_touched" }
     ], "thought": "沟水朝炉房方向走。" },
-    { "name": "园路出口", "map": "garden", "kind": "front", "x": 924, "y": 308, "w": 93, "h": 176, "segment": [[892, 289], [956, 286]], "thickness": 14, "scene": "to_junction", "auto_to": "explore_junction", "auto_distance": 14, "approach": [885, 294] },
+    { "name": "园路出口", "map": "garden", "kind": "front", "x": 270, "y": 542, "w": 128, "h": 92, "segment": [[278, 578], [392, 596]], "thickness": 20, "scene": "to_junction", "auto_to": "explore_junction", "auto_distance": 18, "approach": [346, 530] },
 
     { "name": "回小花园", "map": "junction", "kind": "front", "x": 117, "y": 438, "w": 105, "h": 150, "scene": "to_garden_from_junction", "auto_to": "explore_garden_from_junction", "approach": [204, 438], "scene_rules": [
       { "all_flags": ["rain_memory_office_key"], "missing_flags": ["wearing_raincoat"], "scene": "explore_garden_from_junction_uncovered" },
@@ -64,9 +64,9 @@
     ] },
 
     { "name": "办公楼门口", "map": "office1", "kind": "front", "x": 128, "y": 469, "w": 109, "h": 143, "scene": "to_junction_from_office", "auto_to": "explore_junction_from_office", "approach": [222, 469] },
-    { "name": "大办公室", "map": "office1", "kind": "office", "x": 393, "y": 252, "w": 102, "h": 145, "scene": "to_common_office", "auto_to": "explore_common_office", "auto_distance": 38, "approach": [428, 347] },
-    { "name": "欧阳办公室", "map": "office1", "kind": "office", "x": 748, "y": 219, "w": 111, "h": 144, "scene": "ouyang_door_locked", "approach": [748, 339] },
-    { "name": "楼梯", "map": "office1", "kind": "dorm", "x": 866, "y": 448, "w": 180, "h": 180, "segment": [[804, 433], [944, 502]], "thickness": 20, "scene": "to_office2", "auto_to": "explore_office2", "auto_distance": 12, "approach": [866, 452] },
+    { "name": "大办公室", "map": "office1", "kind": "office", "x": 360, "y": 292, "w": 160, "h": 132, "scene": "to_common_office", "auto_to": "explore_common_office", "auto_distance": 38, "approach": [430, 430] },
+    { "name": "欧阳办公室", "map": "office1", "kind": "office", "x": 708, "y": 246, "w": 108, "h": 150, "scene": "ouyang_door_locked", "approach": [702, 398] },
+    { "name": "楼梯", "map": "office1", "kind": "dorm", "x": 828, "y": 278, "w": 188, "h": 246, "segment": [[842, 366], [948, 432]], "thickness": 24, "scene": "to_office2", "auto_to": "explore_office2", "auto_distance": 16, "approach": [842, 438] },
 
     { "name": "办公室门", "map": "common_office", "kind": "front", "x": 144, "y": 476, "w": 104, "h": 146, "scene": "to_office1_from_common", "auto_to": "explore_office1_from_common", "approach": [238, 474] },
     { "name": "排班钉板", "map": "common_office", "kind": "office", "x": 248, "y": 241, "w": 104, "h": 112, "scene": "common_roster_board", "approach": [298, 359], "thought": "纸钉得太密。" },
@@ -82,8 +82,8 @@
     ] },
     { "name": "档案室", "map": "office2", "kind": "office", "x": 788, "y": 270, "w": 115, "h": 173, "scene": "archive_locked", "approach": [691, 355] },
 
-    { "name": "回岔路口", "map": "furnace", "kind": "front", "x": 116, "y": 368, "w": 116, "h": 198, "segment": [[84, 424], [170, 462]], "thickness": 22, "scene": "to_junction_from_furnace", "auto_to": "explore_junction_from_furnace", "auto_distance": 22, "approach": [186, 420] },
-    { "name": "焚化炉", "map": "furnace", "kind": "furnace", "x": 365, "y": 255, "w": 222, "h": 245, "scene": "furnace_before", "approach": [420, 416], "scene_rules": [
+    { "name": "回岔路口", "map": "furnace", "kind": "front", "x": 94, "y": 330, "w": 136, "h": 214, "segment": [[88, 392], [188, 432]], "thickness": 24, "scene": "to_junction_from_furnace", "auto_to": "explore_junction_from_furnace", "auto_distance": 22, "approach": [210, 414] },
+    { "name": "焚化炉", "map": "furnace", "kind": "furnace", "x": 292, "y": 202, "w": 218, "h": 230, "scene": "furnace_before", "approach": [404, 430], "scene_rules": [
       { "flag": "chapter_day1", "scene": "day1_furnace_idle" },
       { "flag": "roof_broken", "scene": "furnace_after_roof" },
       { "missing_flag": "signed_handover", "scene": "furnace_unsigned_block" },
@@ -92,24 +92,24 @@
     { "name": "棚顶破口", "map": "furnace", "kind": "front", "x": 520, "y": 116, "w": 106, "h": 52, "scene": "roof_hole_desc", "visible_if": "roof_broken", "hidden_if": "chapter_day1", "scene_rules": [
       { "flag": "wearing_raincoat", "scene": "roof_hole_with_raincoat" }
     ] },
-    { "name": "停尸台", "map": "furnace", "kind": "room", "x": 783, "y": 317, "w": 278, "h": 166, "scene": "mortuary_table", "approach": [615, 401], "scene_rules": [
+    { "name": "停尸台", "map": "furnace", "kind": "room", "x": 578, "y": 322, "w": 314, "h": 154, "scene": "mortuary_table", "approach": [548, 424], "scene_rules": [
       { "flag": "body_uncovered", "scene": "mortuary_table_uncovered" },
       { "missing_flag": "signed_handover", "scene": "mortuary_unsigned_block" }
     ], "hidden_if": "body_loaded", "hidden_if_any": ["chapter_day1"] },
-    { "name": "炉温表", "map": "furnace", "kind": "office", "x": 502, "y": 225, "w": 36, "h": 42, "scene": "furnace_heat_check", "approach": [560, 300], "scene_rules": [
+    { "name": "炉温表", "map": "furnace", "kind": "office", "x": 492, "y": 230, "w": 42, "h": 52, "scene": "furnace_heat_check", "approach": [542, 318], "scene_rules": [
       { "all_flags": ["roof_broken", "started_with_unstable_fire"], "scene": "furnace_heat_after_overfire" },
       { "flag": "roof_broken", "scene": "furnace_heat_after_accident" },
       { "flag": "furnace_stable", "scene": "furnace_heat_stable" }
     ], "hidden_if_any": ["chapter_day1"] },
-    { "name": "进气风门", "map": "furnace", "kind": "furnace", "x": 502, "y": 279, "w": 36, "h": 54, "scene": "furnace_damper_unread", "approach": [560, 336], "scene_rules": [
+    { "name": "进气风门", "map": "furnace", "kind": "furnace", "x": 300, "y": 286, "w": 52, "h": 72, "scene": "furnace_damper_unread", "approach": [382, 382], "scene_rules": [
       { "flag": "checked_furnace_heat", "scene": "furnace_damper" }
     ], "hidden_if_any": ["furnace_stable", "chapter_day1", "roof_broken"], "thought": "手柄卡在很开的位置。" },
-    { "name": "水盆和工具", "map": "furnace", "kind": "office", "x": 863, "y": 496, "w": 177, "h": 130, "scene": "tools_desc", "approach": [735, 505], "scene_rules": [
+    { "name": "水盆和工具", "map": "furnace", "kind": "office", "x": 754, "y": 238, "w": 226, "h": 160, "scene": "tools_desc", "approach": [704, 396], "scene_rules": [
       { "flag": "chapter_day1", "scene": "day1_tools" },
       { "missing_flag": "signed_handover", "scene": "tools_unsigned_block" }
     ] },
-    { "name": "炉房排水沟", "map": "furnace", "kind": "front", "x": 414, "y": 522, "w": 424, "h": 116, "segment": [[218, 478], [597, 565]], "thickness": 18, "scene": "furnace_drain_desc", "approach": [438, 516], "thought": "雨水混着灰往外排。" },
-    { "name": "白布下的男尸", "map": "furnace", "kind": "room", "x": 783, "y": 317, "w": 278, "h": 166, "scene": "day1_male_body", "approach": [615, 401], "visible_if": "chapter_day1", "scene_rules": [
+    { "name": "炉房排水沟", "map": "furnace", "kind": "front", "x": 250, "y": 492, "w": 592, "h": 90, "segment": [[250, 506], [820, 568]], "thickness": 30, "scene": "furnace_drain_desc", "approach": [438, 486], "thought": "雨水混着灰往外排。" },
+    { "name": "白布下的男尸", "map": "furnace", "kind": "room", "x": 578, "y": 322, "w": 314, "h": 154, "scene": "day1_male_body", "approach": [548, 424], "visible_if": "chapter_day1", "scene_rules": [
       { "flag": "took_gold_tooth", "scene": "day1_male_body_after_tooth" },
       { "flag": "resisted_gold_tooth", "scene": "day1_male_body_after_resist" }
     ], "thought": "这不是昨夜那具尸体。" }
@@ -341,7 +341,7 @@
       "title": "小花园",
       "body": [],
       "flags": { "ouyang_in_garden": true },
-      "hint": "石路绕着一棵杨桃树。右侧出口外，才是通往办公楼和炉房的路。"
+      "hint": "石路绕着一棵杨桃树。底部园门外，才是通往办公楼和炉房的岔路。"
     },
     "explore_garden_uncovered": {
       "mode": "explore",
@@ -355,7 +355,7 @@
     "explore_garden_from_junction": {
       "mode": "explore",
       "map": "garden",
-      "spawn": [858, 329],
+      "spawn": [346, 530],
       "title": "小花园",
       "body": [],
       "flags": { "ouyang_in_garden": true },
@@ -364,7 +364,7 @@
     "explore_garden_from_junction_uncovered": {
       "mode": "explore",
       "map": "garden",
-      "spawn": [858, 329],
+      "spawn": [346, 530],
       "title": "小花园",
       "body": [],
       "flags": { "ouyang_in_garden": true, "garden_rain_touched": true },
@@ -392,7 +392,7 @@
     "garden_no_raincoat_from_junction": {
       "mode": "event",
       "map": "garden",
-      "spawn": [858, 329],
+      "spawn": [346, 530],
       "title": "小花园 / 细雨",
       "flags": { "ouyang_in_garden": true, "garden_rain_touched": true, "ignored_raincoat_warning": true, "rain_memory_office_key": true },
       "body": [

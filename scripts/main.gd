@@ -174,15 +174,15 @@ func load_assets() -> void:
 	menu_background = load_image_texture("res://assets/backgrounds/main_menu_layout_v2.png")
 	map_backgrounds = {
 		"room": load_image_texture("res://assets/stylized_maps/map_ear_room_v3_stylized.png"),
-		"corridor": load_image_texture("res://assets/painted_scenes/scene_rear_corridor_v2_painted.png"),
-		"garden": load_image_texture("res://assets/painted_scenes/scene_garden_v2_painted.png"),
+		"corridor": load_image_texture("res://assets/stylized_maps/map_rear_corridor_v4_woodblock_stage.png"),
+		"garden": load_image_texture("res://assets/stylized_maps/map_central_garden_v4_woodblock_stage.png"),
 		"junction": load_image_texture("res://assets/stylized_maps/map_fork_path_v3_stylized.png"),
 		"junction_footprints": load_image_texture("res://assets/stylized_maps/map_fork_path_v3_stylized.png"),
-		"office1": load_image_texture("res://assets/stylized_maps/map_office_first_floor_v3_stylized.png"),
-		"common_office": load_image_texture("res://assets/stylized_maps/map_office_first_floor_v3_stylized.png"),
+		"office1": load_image_texture("res://assets/stylized_maps/map_office_first_floor_v4_woodblock_stage.png"),
+		"common_office": load_image_texture("res://assets/stylized_maps/map_office_first_floor_v4_woodblock_stage.png"),
 		"office2": load_image_texture("res://assets/stylized_maps/map_office_second_floor_v3_stylized.png"),
-		"furnace": load_image_texture("res://assets/stylized_maps/map_cremation_hall_before_accident_v3_stylized.png"),
-		"furnace_uncovered": load_image_texture("res://assets/stylized_maps/map_cremation_hall_before_accident_v3_stylized.png"),
+		"furnace": load_image_texture("res://assets/stylized_maps/map_cremation_hall_before_accident_v4_woodblock_stage.png"),
+		"furnace_uncovered": load_image_texture("res://assets/stylized_maps/map_cremation_hall_before_accident_v4_woodblock_stage.png"),
 		"furnace_accident": load_image_texture("res://assets/painted_scenes/scene_cremation_hall_after_accident_v2_painted.png")
 	}
 
@@ -1165,16 +1165,17 @@ func map_collision_data(map_id: String) -> Dictionary:
 		"garden":
 			return {
 				"walk": [
-					Rect2(112, 386, 198, 156),
-					Rect2(226, 398, 642, 150),
-					Rect2(268, 272, 214, 160),
-					Rect2(560, 292, 316, 172),
-					Rect2(812, 218, 142, 290)
+					Rect2(118, 356, 235, 150),
+					Rect2(252, 402, 396, 156),
+					Rect2(292, 298, 246, 148),
+					Rect2(548, 292, 270, 172),
+					Rect2(704, 262, 206, 196),
+					Rect2(270, 526, 174, 86)
 				],
 				"block": [
-					Rect2(438, 242, 198, 178),
-					Rect2(284, 184, 142, 104),
-					Rect2(622, 392, 94, 100)
+					Rect2(356, 210, 220, 202),
+					Rect2(682, 314, 142, 104),
+					Rect2(188, 406, 102, 74)
 				]
 			}
 		"junction":
@@ -1191,16 +1192,17 @@ func map_collision_data(map_id: String) -> Dictionary:
 		"office1":
 			return {
 				"walk": [
-					Rect2(163, 327, 722, 238),
-					Rect2(116, 390, 158, 138),
-					Rect2(350, 286, 114, 110),
-					Rect2(690, 274, 116, 119),
-					Rect2(744, 381, 175, 166),
-					Rect2(820, 390, 126, 176)
+					Rect2(108, 332, 788, 236),
+					Rect2(76, 438, 216, 138),
+					Rect2(252, 286, 286, 120),
+					Rect2(604, 292, 196, 126),
+					Rect2(778, 374, 186, 194),
+					Rect2(860, 242, 126, 256)
 				],
 				"block": [
-					Rect2(255, 290, 105, 104),
-					Rect2(465, 199, 181, 105)
+					Rect2(338, 312, 128, 110),
+					Rect2(554, 352, 168, 112),
+					Rect2(222, 210, 150, 112)
 				]
 			}
 		"common_office":
@@ -1232,15 +1234,16 @@ func map_collision_data(map_id: String) -> Dictionary:
 		"furnace":
 			return {
 				"walk": [
-					Rect2(72, 286, 206, 254),
-					Rect2(168, 366, 590, 226),
-					Rect2(492, 274, 152, 168),
-					Rect2(724, 388, 226, 210)
+					Rect2(72, 302, 226, 258),
+					Rect2(170, 370, 704, 226),
+					Rect2(454, 292, 176, 150),
+					Rect2(642, 344, 268, 178),
+					Rect2(792, 260, 140, 176)
 				],
 				"block": [
-					Rect2(255, 142, 246, 236),
-					Rect2(647, 238, 281, 184),
-					Rect2(759, 436, 207, 165)
+					Rect2(256, 158, 244, 228),
+					Rect2(610, 320, 290, 156),
+					Rect2(812, 186, 128, 118)
 				]
 			}
 	return {}
@@ -1774,6 +1777,7 @@ func draw_office2_map() -> void:
 
 func draw_furnace_map() -> void:
 	if draw_map_background("furnace"):
+		draw_furnace_state_overlays()
 		if not bool(flags.get("roof_broken", false)):
 			draw_furnace_controls()
 		return
@@ -1805,6 +1809,30 @@ func draw_furnace_map() -> void:
 	draw_furnace_controls()
 
 
+func draw_furnace_state_overlays() -> void:
+	if bool(flags.get("roof_broken", false)):
+		return
+	if bool(flags.get("chapter_day1", false)):
+		return
+	if bool(flags.get("body_uncovered", false)) and not bool(flags.get("body_loaded", false)):
+		draw_polygon(
+			PackedVector2Array([
+				Vector2(604, 340),
+				Vector2(844, 354),
+				Vector2(832, 430),
+				Vector2(606, 414)
+			]),
+			PackedColorArray([
+				Color(0.07, 0.065, 0.055, 0.84),
+				Color(0.07, 0.065, 0.055, 0.84),
+				Color(0.07, 0.065, 0.055, 0.84),
+				Color(0.07, 0.065, 0.055, 0.84)
+			])
+		)
+		draw_line(Vector2(614, 350), Vector2(828, 366), Color(0.78, 0.73, 0.64, 0.42), 3.0)
+		draw_line(Vector2(610, 408), Vector2(824, 422), Color(0.78, 0.73, 0.64, 0.22), 2.0)
+
+
 func draw_furnace_accident_overlay() -> void:
 	draw_rect(HIGH_ANGLE_FRAME, Color(0.02, 0.035, 0.040, 0.20))
 
@@ -1832,7 +1860,7 @@ func draw_furnace_controls() -> void:
 		return
 	if bool(flags.get("roof_broken", false)):
 		return
-	var center := Vector2(421, 342)
+	var center := Vector2(326, 326)
 	draw_rect(Rect2(center + Vector2(-22, -27), Vector2(44, 54)), Color(0.10, 0.12, 0.12, 0.92))
 	draw_rect(Rect2(center + Vector2(-22, -27), Vector2(44, 54)), Color(0.36, 0.48, 0.46, 0.85), false, 2.0)
 	draw_circle(center, 15.0, Color(0.53, 0.46, 0.36, 0.95), false, 3.0)
