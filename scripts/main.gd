@@ -11,6 +11,7 @@ const WORLD_SCALE := WORLD_VIEW_WIDTH / WORLD_WIDTH
 const WORLD_VIEW_OFFSET := Vector2(0.0, -68.0 * WORLD_SCALE)
 const HIGH_ANGLE_FRAME := Rect2(0.0, 68.0, 1040.0, 585.0)
 const STORY_PANEL_RECT := Rect2(936.0, 66.0, 318.0, 618.0)
+const STAGE_STORY_PANEL_RECT := Rect2(936.0, 66.0, 318.0, 584.0)
 
 var config: Dictionary = {}
 var stats: Dictionary = {}
@@ -299,8 +300,9 @@ func build_ui() -> void:
 	build_main_menu_layout()
 
 	story_panel = Panel.new()
-	story_panel.position = STORY_PANEL_RECT.position
-	story_panel.size = STORY_PANEL_RECT.size
+	var story_rect := STAGE_STORY_PANEL_RECT if active_stage != "" else STORY_PANEL_RECT
+	story_panel.position = story_rect.position
+	story_panel.size = story_rect.size
 	var story_style := StyleBoxFlat.new()
 	story_style.bg_color = Color(0.028, 0.029, 0.033, 0.94)
 	story_style.border_color = Color(0.26, 0.34, 0.35, 0.84)
@@ -700,7 +702,10 @@ func configure_interaction(scene: Dictionary) -> void:
 	active_interaction = String(scene.get("interaction", default_interaction))
 	var exit_flags: Dictionary = scene.get("exit_flags", {})
 	active_exit_flags = exit_flags.duplicate()
-	action_prompt_label.text = String(scene.get("prompt", ""))
+	if scene_has_hidden_page_advance():
+		action_prompt_label.text = String(scene.get("advance_prompt", "点击 / 空格 / 回车继续"))
+	else:
+		action_prompt_label.text = String(scene.get("prompt", ""))
 	action_prompt_label.visible = action_prompt_label.text != ""
 	story_close_button.visible = false
 	story_close_button.text = "结束交谈" if active_interaction == "conversation" else "返回现场"
@@ -726,6 +731,9 @@ func clear_story_history() -> void:
 
 func append_story_entry(scene: Dictionary, feedback: String = "") -> void:
 	if history_box == null:
+		return
+	if String(scene.get("stage", "")) != "":
+		append_stage_story_entry(scene, feedback)
 		return
 
 	var entry := VBoxContainer.new()
@@ -771,6 +779,48 @@ func append_story_entry(scene: Dictionary, feedback: String = "") -> void:
 
 	var divider := HSeparator.new()
 	divider.modulate = Color(0.30, 0.38, 0.39, 0.72)
+	entry.add_child(divider)
+	call_deferred("scroll_story_to_bottom")
+
+
+func append_stage_story_entry(scene: Dictionary, feedback: String = "") -> void:
+	var entry := VBoxContainer.new()
+	entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	entry.add_theme_constant_override("separation", 7)
+	history_box.add_child(entry)
+
+	var speaker := String(scene.get("title", ""))
+	if speaker != "":
+		var heading := Label.new()
+		heading.text = speaker
+		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		heading.add_theme_font_size_override("font_size", 18)
+		var heading_color := Color(0.92, 0.86, 0.74)
+		if speaker != "李谦平":
+			heading_color = Color(0.70, 0.78, 0.74)
+		heading.add_theme_color_override("font_color", heading_color)
+		entry.add_child(heading)
+
+	var body := RichTextLabel.new()
+	body.fit_content = true
+	body.scroll_active = false
+	body.bbcode_enabled = false
+	body.text = "\n\n".join(scene.get("body", []))
+	body.add_theme_font_size_override("normal_font_size", 16)
+	body.add_theme_color_override("default_color", Color(0.88, 0.86, 0.78))
+	body.add_theme_constant_override("line_separation", 5)
+	entry.add_child(body)
+
+	if feedback != "":
+		var result := Label.new()
+		result.text = feedback
+		result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		result.add_theme_font_size_override("font_size", 14)
+		result.add_theme_color_override("font_color", Color(0.48, 0.84, 0.76))
+		entry.add_child(result)
+
+	var divider := HSeparator.new()
+	divider.modulate = Color(0.22, 0.30, 0.30, 0.42)
 	entry.add_child(divider)
 	call_deferred("scroll_story_to_bottom")
 

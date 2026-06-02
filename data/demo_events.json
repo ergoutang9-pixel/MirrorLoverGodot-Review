@@ -230,7 +230,7 @@
       "mode": "event",
       "interaction": "locked",
       "stage": "rain_wall",
-      "stage_image": "res://assets/opening_illustrations/opening_shift_rain_wall_v2.png",
+      "stage_image": "res://assets/opening_illustrations/opening_shift_rain_wall_v3_graphic.png",
       "advance_without_choices": true,
       "title": "老张",
       "avatar": "张",
@@ -240,7 +240,13 @@
           "title": "李谦平",
           "avatar": "李",
           "body": [
-            "我先听见墙外敲了两下。",
+            "我先听见墙外敲了两下。"
+          ]
+        },
+        {
+          "title": "李谦平",
+          "avatar": "李",
+          "body": [
             "很轻。像有人把指节贴在潮墙上，怕惊动屋里另一个人。"
           ]
         },
@@ -255,15 +261,27 @@
           "title": "李谦平",
           "avatar": "李",
           "body": [
-            "我没有立刻答。",
-            "墙上全是“杨桃”。字迹一笔一划都熟，偏偏不像我这双烧炉子的手能写出来的。"
+            "我没有立刻答。墙上全是“杨桃”。"
+          ]
+        },
+        {
+          "title": "李谦平",
+          "avatar": "李",
+          "body": [
+            "字迹一笔一划都熟，偏偏不像我这双烧炉子的手能写出来的。"
           ]
         },
         {
           "title": "老张",
           "avatar": "张",
           "body": [
-            "“别装死。今晚换你守炉。”",
+            "“别装死。今晚换你守炉。”"
+          ]
+        },
+        {
+          "title": "老张",
+          "avatar": "张",
+          "body": [
             "“外头送来具女尸，单子湿了，字糊得跟鱼鳞似的。你接班，按规矩烧。”"
           ]
         },
@@ -278,8 +296,13 @@
           "title": "老张",
           "avatar": "张",
           "body": [
-            "墙外静了一下。",
-            "雨声把那一下空白填满。",
+            "墙外静了一下。雨声把那一下空白填满。"
+          ]
+        },
+        {
+          "title": "老张",
+          "avatar": "张",
+          "body": [
             "老张说：“别看墙。先出来签交班簿。”"
           ]
         }
