@@ -103,6 +103,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mode == "black" and (key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE):
 			advance_black_scene()
 			return
+		if (mode == "event" or mode == "cinematic") and scene_has_hidden_page_advance() and (key_event.keycode == KEY_ENTER or key_event.keycode == KEY_SPACE):
+			advance_sequence_page()
+			return
 		if key_event.keycode == KEY_ESCAPE and mode == "event" and interaction_can_close():
 			close_current_interaction()
 			return
@@ -116,6 +119,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if mode == "black":
 			advance_black_scene()
+			return
+		if (mode == "event" or mode == "cinematic") and scene_has_hidden_page_advance():
+			advance_sequence_page()
 			return
 		var mouse_event := event as InputEventMouseButton
 		var click: Vector2 = (mouse_event.position - WORLD_VIEW_OFFSET) / WORLD_SCALE
@@ -534,17 +540,35 @@ func scene_for_current_page(scene: Dictionary) -> Dictionary:
 
 	if not page.has("choices"):
 		if sequence_page_index < pages.size() - 1:
-			display_scene["choices"] = [
-				{
-					"text": String(page.get("continue_text", "继续")),
-					"advance_page": true,
-					"silent": true
-				}
-			]
+			if bool(scene.get("advance_without_choices", false)):
+				display_scene["choices"] = []
+			else:
+				display_scene["choices"] = [
+					{
+						"text": String(page.get("continue_text", "继续")),
+						"advance_page": true,
+						"silent": true
+					}
+				]
 		else:
 			display_scene["choices"] = scene.get("choices", [])
 
 	return display_scene
+
+
+func scene_has_hidden_page_advance() -> bool:
+	if not config.get("scenes", {}).has(scene_id):
+		return false
+	var scene: Dictionary = config["scenes"][scene_id]
+	if not bool(scene.get("advance_without_choices", false)):
+		return false
+	var pages: Array = scene.get("pages", [])
+	return sequence_page_index < pages.size() - 1
+
+
+func advance_sequence_page() -> void:
+	sequence_page_index += 1
+	render_scene(scene_id, true, true)
 
 
 func render_scene(id: String, keep_position: bool = false, keep_sequence_page: bool = false) -> void:
@@ -607,7 +631,7 @@ func render_scene(id: String, keep_position: bool = false, keep_sequence_page: b
 	pending_overlay_feedback = ""
 	if mode != "explore":
 		prepare_story_panel()
-		if scene.has("pages") and bool(scene.get("replace_history", true)):
+		if scene.has("pages") and bool(scene.get("replace_history", true)) and not keep_sequence_page:
 			clear_story_history()
 		append_story_entry(display_scene, feedback)
 		configure_interaction(display_scene)
@@ -905,8 +929,7 @@ func choose(choice: Dictionary) -> void:
 		return
 
 	if choice.get("advance_page", false):
-		sequence_page_index += 1
-		render_scene(scene_id, true, true)
+		advance_sequence_page()
 		return
 
 	if not bool(choice.get("silent", false)):
@@ -1517,25 +1540,17 @@ func draw_compound() -> void:
 func draw_stage_scene(stage_id: String) -> void:
 	draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.012, 0.014, 0.018))
 	if stage_id == "rain_wall":
-		draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.025, 0.030, 0.034))
-		draw_rect(Rect2(Vector2(0, 458), Vector2(1280, 262)), Color(0.006, 0.007, 0.009, 0.72))
-		draw_rect(Rect2(Vector2(0, 0), Vector2(1280, 720)), Color(0.0, 0.0, 0.0, 0.24))
-		for i in range(0, 72):
-			var x := float((i * 97) % 1120)
-			var y := float((i * 53) % 760) - 40.0
-			var alpha := 0.12 + float(i % 5) * 0.018
-			draw_line(Vector2(x, y), Vector2(x + 34.0, y + 106.0), Color(0.46, 0.68, 0.70, alpha), 1.2)
-		for i in range(0, 9):
-			var y2 := 112.0 + float(i) * 58.0
-			draw_line(Vector2(60, y2), Vector2(910, y2 + sin(float(i) * 1.7) * 15.0), Color(0.31, 0.37, 0.36, 0.10), 2.0)
-		draw_rect(Rect2(Vector2(106, 118), Vector2(430, 390)), Color(0.06, 0.055, 0.052, 0.38))
-		draw_rect(Rect2(Vector2(104, 116), Vector2(430, 390)), Color(0.38, 0.12, 0.09, 0.24), false, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(156, 215), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color(0.48, 0.08, 0.06, 0.38))
-		draw_string(ThemeDB.fallback_font, Vector2(304, 318), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 42, Color(0.48, 0.08, 0.06, 0.30))
-		draw_string(ThemeDB.fallback_font, Vector2(530, 248), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.48, 0.08, 0.06, 0.18))
-		draw_line(Vector2(0, 610), Vector2(936, 548), Color(0.13, 0.16, 0.16, 0.42), 3.0)
-		draw_circle(Vector2(680, 460), 130.0, Color(0.10, 0.16, 0.17, 0.12))
-		draw_rect(Rect2(Vector2(936, 0), Vector2(344, 720)), Color(0.0, 0.0, 0.0, 0.50))
+		var scene: Dictionary = config["scenes"].get(scene_id, {})
+		var image_path := String(scene.get("stage_image", ""))
+		var texture := load_image_texture(image_path) if image_path != "" else null
+		if texture != null:
+			draw_texture_rect(texture, Rect2(Vector2.ZERO, Vector2(1280, 720)), false)
+		else:
+			draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.025, 0.030, 0.034))
+		draw_rect(Rect2(Vector2(936, 0), Vector2(344, 720)), Color(0.0, 0.0, 0.0, 0.46))
+		draw_string(ThemeDB.fallback_font, Vector2(226, 180), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(0.44, 0.04, 0.035, 0.50))
+		draw_string(ThemeDB.fallback_font, Vector2(352, 298), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(0.44, 0.04, 0.035, 0.34))
+		draw_string(ThemeDB.fallback_font, Vector2(516, 238), "杨桃", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.44, 0.04, 0.035, 0.22))
 
 
 func draw_menu_scene() -> void:

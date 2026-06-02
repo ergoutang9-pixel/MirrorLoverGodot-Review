@@ -213,7 +213,7 @@
     },
     "opening_wake": {
       "mode": "black",
-      "title": "李谦平耳房",
+      "title": "",
       "image": "res://assets/opening_illustrations/opening_04_ear_room_yangtao_v3_overlay.png",
       "duration": 8.0,
       "next": "opening_shift_call",
@@ -230,6 +230,8 @@
       "mode": "event",
       "interaction": "locked",
       "stage": "rain_wall",
+      "stage_image": "res://assets/opening_illustrations/opening_shift_rain_wall_v2.png",
+      "advance_without_choices": true,
       "title": "老张",
       "avatar": "张",
       "replace_history": true,
