@@ -180,7 +180,7 @@ func load_assets() -> void:
 	menu_background = load_image_texture("res://assets/backgrounds/main_menu_title_screen_v2.png")
 	map_backgrounds = {
 		"room": load_image_texture("res://assets/stylized_maps/map_ear_room_v3_stylized.png"),
-		"corridor": load_image_texture("res://assets/stylized_maps/map_rear_corridor_v4_woodblock_stage.png"),
+		"corridor": load_image_texture("res://assets/stylized_maps/map_rear_corridor_v5_closed_door.png"),
 		"garden": load_image_texture("res://assets/stylized_maps/map_central_garden_v4_woodblock_stage.png"),
 		"junction": load_image_texture("res://assets/stylized_maps/map_fork_path_v3_stylized.png"),
 		"junction_footprints": load_image_texture("res://assets/stylized_maps/map_fork_path_v3_stylized.png"),
@@ -1130,7 +1130,20 @@ func closest_walkable_point(point: Vector2) -> Vector2:
 		if is_position_walkable(candidate) and distance < best_distance:
 			best = candidate
 			best_distance = distance
+	var radial_candidate := nearest_walkable_around(point)
+	if is_position_walkable(radial_candidate) and radial_candidate.distance_to(point) < best_distance:
+		return radial_candidate
 	return best
+
+
+func nearest_walkable_around(point: Vector2) -> Vector2:
+	for radius: float in [8.0, 18.0, 32.0, 48.0, 72.0, 96.0, 128.0, 164.0, 220.0, 280.0]:
+		for step in range(0, 32):
+			var angle: float = TAU * float(step) / 32.0
+			var candidate: Vector2 = point + Vector2(cos(angle), sin(angle)) * radius
+			if is_position_walkable(candidate):
+				return candidate
+	return player_pos
 
 
 func nearest_unblocked_point(point: Vector2) -> Vector2:
@@ -1147,136 +1160,288 @@ func nearest_unblocked_point(point: Vector2) -> Vector2:
 
 func is_position_walkable(point: Vector2) -> bool:
 	var data: Dictionary = map_collision_data(current_map)
+	for raw_offset in player_collision_offsets():
+		var offset: Vector2 = raw_offset
+		var sample: Vector2 = point + offset
+		if not sample_inside_walk_area(sample, data):
+			return false
+		if sample_inside_block_area(sample, data):
+			return false
+	return true
+
+
+func player_collision_offsets() -> Array:
+	return [
+		Vector2.ZERO,
+		Vector2(PLAYER_RADIUS, 0),
+		Vector2(-PLAYER_RADIUS, 0),
+		Vector2(0, PLAYER_RADIUS),
+		Vector2(0, -PLAYER_RADIUS),
+		Vector2(PLAYER_RADIUS * 0.7, PLAYER_RADIUS * 0.7),
+		Vector2(-PLAYER_RADIUS * 0.7, PLAYER_RADIUS * 0.7),
+		Vector2(PLAYER_RADIUS * 0.7, -PLAYER_RADIUS * 0.7),
+		Vector2(-PLAYER_RADIUS * 0.7, -PLAYER_RADIUS * 0.7)
+	]
+
+
+func sample_inside_walk_area(point: Vector2, data: Dictionary) -> bool:
+	var walk_polys: Array = data.get("walk_poly", [])
+	if not walk_polys.is_empty():
+		for raw_poly in walk_polys:
+			var polygon: PackedVector2Array = packed_polygon(raw_poly)
+			if Geometry2D.is_point_in_polygon(point, polygon):
+				return true
+		return false
+
 	var walk_rects: Array = data.get("walk", [])
 	if walk_rects.is_empty():
 		return point.x >= 45.0 and point.x <= 1000.0 and point.y >= 75.0 and point.y <= 650.0
 
-	var inside_walk := false
 	for raw_rect in walk_rects:
 		var rect: Rect2 = raw_rect
-		if rect.grow(-PLAYER_RADIUS).has_point(point):
-			inside_walk = true
-			break
-	if not inside_walk:
-		return false
+		if rect.has_point(point):
+			return true
+	return false
 
+
+func sample_inside_block_area(point: Vector2, data: Dictionary) -> bool:
 	for raw_rect in data.get("block", []):
 		var rect: Rect2 = raw_rect
-		if rect.grow(PLAYER_RADIUS).has_point(point):
-			return false
-	return true
+		if rect.has_point(point):
+			return true
+
+	for raw_poly in data.get("block_poly", []):
+		var polygon: PackedVector2Array = packed_polygon(raw_poly)
+		if Geometry2D.is_point_in_polygon(point, polygon):
+			return true
+	return false
+
+
+func packed_polygon(points: Array) -> PackedVector2Array:
+	var polygon := PackedVector2Array()
+	for raw_point in points:
+		if raw_point is Vector2:
+			polygon.append(raw_point)
+		else:
+			var pair: Array = raw_point
+			polygon.append(Vector2(float(pair[0]), float(pair[1])))
+	return polygon
 
 
 func map_collision_data(map_id: String) -> Dictionary:
 	match map_id:
 		"room":
 			return {
-				"walk": [
-					Rect2(180, 325, 622, 215),
-					Rect2(240, 260, 340, 132),
-					Rect2(315, 430, 560, 142),
-					Rect2(150, 286, 170, 122)
+				"walk_poly": [
+					[
+						Vector2(118, 350),
+						Vector2(205, 280),
+						Vector2(520, 260),
+						Vector2(872, 328),
+						Vector2(914, 520),
+						Vector2(704, 574),
+						Vector2(248, 566),
+						Vector2(108, 470)
+					]
 				],
 				"block": [
-					Rect2(522, 294, 300, 176),
-					Rect2(716, 432, 204, 124),
-					Rect2(300, 220, 96, 148),
-					Rect2(132, 342, 82, 92)
+					Rect2(505, 286, 314, 182),
+					Rect2(712, 430, 222, 130),
+					Rect2(300, 222, 104, 170)
 				]
 			}
 		"corridor":
 			return {
-				"walk": [
-					Rect2(104, 342, 710, 226),
-					Rect2(505, 294, 328, 158),
-					Rect2(762, 242, 192, 224)
+				"walk_poly": [
+					[
+						Vector2(48, 265),
+						Vector2(846, 190),
+						Vector2(984, 258),
+						Vector2(1018, 498),
+						Vector2(856, 566),
+						Vector2(150, 552),
+						Vector2(38, 420)
+					]
 				],
 				"block": [
-					Rect2(348, 315, 212, 80)
+					Rect2(615, 342, 112, 86)
 				]
 			}
 		"garden":
 			return {
-				"walk": [
-					Rect2(118, 356, 235, 150),
-					Rect2(252, 402, 396, 156),
-					Rect2(292, 298, 246, 148),
-					Rect2(548, 292, 270, 172),
-					Rect2(704, 262, 206, 196),
-					Rect2(270, 526, 174, 86)
+				"walk_poly": [
+					[
+						Vector2(86, 356),
+						Vector2(212, 332),
+						Vector2(342, 418),
+						Vector2(264, 510),
+						Vector2(92, 486)
+					],
+					[
+						Vector2(242, 418),
+						Vector2(372, 338),
+						Vector2(540, 366),
+						Vector2(586, 452),
+						Vector2(438, 548),
+						Vector2(280, 506)
+					],
+					[
+						Vector2(296, 500),
+						Vector2(510, 500),
+						Vector2(520, 620),
+						Vector2(258, 620)
+					],
+					[
+						Vector2(536, 294),
+						Vector2(890, 256),
+						Vector2(936, 412),
+						Vector2(792, 524),
+						Vector2(585, 512),
+						Vector2(558, 420)
+					]
 				],
 				"block": [
-					Rect2(356, 210, 220, 202),
-					Rect2(682, 314, 142, 104),
-					Rect2(188, 406, 102, 74)
+					Rect2(334, 220, 244, 174),
+					Rect2(704, 312, 142, 104),
+					Rect2(188, 396, 126, 68)
 				]
 			}
 		"junction":
 			return {
-				"walk": [
-					Rect2(133, 354, 756, 194),
-					Rect2(641, 292, 124, 110),
-					Rect2(784, 383, 141, 152)
+				"walk_poly": [
+					[
+						Vector2(78, 420),
+						Vector2(246, 338),
+						Vector2(420, 348),
+						Vector2(508, 410),
+						Vector2(638, 370),
+						Vector2(780, 342),
+						Vector2(1010, 430),
+						Vector2(972, 560),
+						Vector2(634, 562),
+						Vector2(520, 514),
+						Vector2(310, 568),
+						Vector2(90, 548)
+					],
+					[
+						Vector2(620, 258),
+						Vector2(778, 252),
+						Vector2(790, 372),
+						Vector2(642, 392)
+					]
 				],
 				"block": [
-					Rect2(354, 269, 72, 94)
+					Rect2(356, 270, 80, 104),
+					Rect2(282, 420, 170, 72)
 				]
 			}
 		"office1":
 			return {
-				"walk": [
-					Rect2(108, 332, 788, 236),
-					Rect2(76, 438, 216, 138),
-					Rect2(252, 286, 286, 120),
-					Rect2(604, 292, 196, 126),
-					Rect2(778, 374, 186, 194),
-					Rect2(860, 242, 126, 256)
+				"walk_poly": [
+					[
+						Vector2(96, 366),
+						Vector2(218, 282),
+						Vector2(778, 262),
+						Vector2(966, 390),
+						Vector2(904, 568),
+						Vector2(274, 568),
+						Vector2(74, 480)
+					],
+					[
+						Vector2(42, 430),
+						Vector2(212, 420),
+						Vector2(246, 556),
+						Vector2(34, 572)
+					],
+					[
+						Vector2(794, 250),
+						Vector2(986, 276),
+						Vector2(1000, 506),
+						Vector2(834, 522)
+					]
 				],
 				"block": [
-					Rect2(338, 312, 128, 110),
-					Rect2(554, 352, 168, 112),
-					Rect2(222, 210, 150, 112)
+					Rect2(338, 312, 142, 112),
+					Rect2(584, 352, 178, 114),
+					Rect2(248, 224, 168, 104),
+					Rect2(472, 430, 158, 108)
 				]
 			}
 		"common_office":
 			return {
-				"walk": [
-					Rect2(150, 355, 711, 202),
-					Rect2(178, 288, 623, 140),
-					Rect2(108, 425, 149, 123)
+				"walk_poly": [
+					[
+						Vector2(96, 366),
+						Vector2(218, 282),
+						Vector2(778, 262),
+						Vector2(966, 390),
+						Vector2(904, 568),
+						Vector2(274, 568),
+						Vector2(74, 480)
+					],
+					[
+						Vector2(42, 430),
+						Vector2(212, 420),
+						Vector2(246, 556),
+						Vector2(34, 572)
+					]
 				],
 				"block": [
-					Rect2(242, 282, 149, 114),
-					Rect2(621, 298, 204, 115),
-					Rect2(518, 438, 219, 110),
-					Rect2(422, 174, 173, 100)
+					Rect2(338, 312, 142, 112),
+					Rect2(584, 352, 178, 114),
+					Rect2(248, 224, 168, 104),
+					Rect2(472, 430, 158, 108)
 				]
 			}
 		"office2":
 			return {
-				"walk": [
-					Rect2(149, 345, 710, 185),
-					Rect2(284, 287, 441, 131),
-					Rect2(432, 466, 195, 166)
+				"walk_poly": [
+					[
+						Vector2(78, 346),
+						Vector2(310, 278),
+						Vector2(758, 260),
+						Vector2(966, 346),
+						Vector2(904, 548),
+						Vector2(596, 558),
+						Vector2(480, 470),
+						Vector2(178, 548)
+					],
+					[
+						Vector2(314, 500),
+						Vector2(610, 500),
+						Vector2(628, 640),
+						Vector2(286, 640)
+					]
 				],
 				"block": [
-					Rect2(286, 238, 138, 113),
-					Rect2(875, 297, 93, 120)
+					Rect2(286, 238, 148, 116),
+					Rect2(850, 292, 124, 134),
+					Rect2(430, 402, 320, 90)
 				]
 			}
 		"furnace":
 			return {
-				"walk": [
-					Rect2(72, 302, 226, 258),
-					Rect2(170, 370, 704, 226),
-					Rect2(454, 292, 176, 150),
-					Rect2(642, 344, 268, 178),
-					Rect2(792, 260, 140, 176)
+				"walk_poly": [
+					[
+						Vector2(58, 338),
+						Vector2(292, 270),
+						Vector2(630, 278),
+						Vector2(914, 338),
+						Vector2(970, 546),
+						Vector2(518, 590),
+						Vector2(70, 540)
+					],
+					[
+						Vector2(740, 260),
+						Vector2(940, 250),
+						Vector2(970, 420),
+						Vector2(760, 430)
+					]
 				],
 				"block": [
-					Rect2(256, 158, 244, 228),
-					Rect2(610, 320, 290, 156),
-					Rect2(812, 186, 128, 118)
+					Rect2(242, 156, 262, 230),
+					Rect2(574, 318, 320, 158),
+					Rect2(782, 218, 228, 148)
 				]
 			}
 	return {}
