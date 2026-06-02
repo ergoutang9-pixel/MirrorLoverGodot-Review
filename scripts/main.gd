@@ -177,7 +177,7 @@ func load_config() -> void:
 
 
 func load_assets() -> void:
-	menu_background = load_image_texture("res://assets/backgrounds/main_menu_layout_v2.png")
+	menu_background = load_image_texture("res://assets/backgrounds/main_menu_woodblock_stage_v1.png")
 	map_backgrounds = {
 		"room": load_image_texture("res://assets/stylized_maps/map_ear_room_v3_stylized.png"),
 		"corridor": load_image_texture("res://assets/stylized_maps/map_rear_corridor_v4_woodblock_stage.png"),
@@ -197,17 +197,18 @@ func load_image_texture(path: String) -> Texture2D:
 	if texture_cache.has(path):
 		return texture_cache[path]
 
-	var imported_texture: Texture2D = load(path) as Texture2D
-	if imported_texture != null:
-		texture_cache[path] = imported_texture
-		return imported_texture
-
 	var image := Image.new()
 	var error := image.load(ProjectSettings.globalize_path(path))
 	if error == OK:
 		var texture := ImageTexture.create_from_image(image)
 		texture_cache[path] = texture
 		return texture
+
+	if ResourceLoader.exists(path):
+		var imported_texture: Texture2D = load(path) as Texture2D
+		if imported_texture != null:
+			texture_cache[path] = imported_texture
+			return imported_texture
 
 	push_warning("Cannot load image: %s" % path)
 	return null
@@ -477,6 +478,9 @@ func build_main_menu_layout() -> void:
 	menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_title.add_theme_font_size_override("font_size", 32)
 	menu_title.add_theme_color_override("font_color", Color(0.88, 0.90, 0.86))
+	menu_title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
+	menu_title.add_theme_constant_override("shadow_offset_x", 2)
+	menu_title.add_theme_constant_override("shadow_offset_y", 2)
 	menu_panel.add_child(menu_title)
 
 	menu_subtitle = Label.new()
@@ -486,6 +490,9 @@ func build_main_menu_layout() -> void:
 	menu_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_subtitle.add_theme_font_size_override("font_size", 18)
 	menu_subtitle.add_theme_color_override("font_color", Color(0.40, 0.88, 0.80))
+	menu_subtitle.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
+	menu_subtitle.add_theme_constant_override("shadow_offset_x", 2)
+	menu_subtitle.add_theme_constant_override("shadow_offset_y", 2)
 	menu_panel.add_child(menu_subtitle)
 
 	var start_button := make_vertical_menu_button("开\n始\n游\n戏", Vector2(255, 250))
@@ -518,6 +525,9 @@ func make_vertical_menu_button(text: String, position: Vector2) -> Button:
 	button.add_theme_color_override("font_hover_color", Color(0.94, 0.92, 0.80))
 	button.add_theme_color_override("font_pressed_color", Color(0.45, 0.88, 0.80))
 	button.add_theme_color_override("font_disabled_color", Color(0.42, 0.48, 0.44, 0.70))
+	button.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.96))
+	button.add_theme_constant_override("shadow_offset_x", 2)
+	button.add_theme_constant_override("shadow_offset_y", 2)
 	menu_buttons.append(button)
 	menu_panel.add_child(button)
 	return button
