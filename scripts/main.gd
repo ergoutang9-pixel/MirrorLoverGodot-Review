@@ -37,6 +37,9 @@ var active_interaction := "none"
 var active_exit_flags: Dictionary = {}
 var active_stage := ""
 var sequence_page_index := 0
+var scene_clock := 0.0
+var player_facing := Vector2(0.0, 1.0)
+var player_walk_phase := 0.0
 
 var story_panel: Panel
 var story_content: MarginContainer
@@ -76,11 +79,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	scene_clock += delta
 	if mode == "black":
 		if black_auto_advance:
 			black_timer -= delta
 		if black_auto_advance and black_timer <= 0.0 and black_next != "":
 			render_scene(black_next)
+		queue_redraw()
 		return
 
 	if mode == "explore":
@@ -89,7 +94,9 @@ func _process(delta: float) -> void:
 		if player_pos.distance_to(target_pos) > 2.0:
 			move_player_to(player_pos.move_toward(target_pos, PLAYER_SPEED * delta))
 			update_nearby()
-			queue_redraw()
+		queue_redraw()
+	elif active_stage != "":
+		queue_redraw()
 
 	if bubble_timer > 0.0:
 		bubble_timer -= delta
@@ -163,9 +170,11 @@ func _draw() -> void:
 		draw_set_transform(WORLD_VIEW_OFFSET, 0.0, Vector2(WORLD_SCALE, WORLD_SCALE))
 	draw_compound()
 	if draw_world:
+		draw_scene_motion_layers(false)
 		draw_items()
 		draw_player()
 		draw_foreground()
+		draw_scene_motion_layers(true)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -1142,8 +1151,10 @@ func handle_keyboard(delta: float) -> void:
 
 
 func move_player_to(next_pos: Vector2) -> void:
+	var previous_pos := player_pos
 	if is_position_walkable(next_pos):
 		player_pos = next_pos
+		update_player_motion(previous_pos)
 		return
 
 	var x_pos: Vector2 = Vector2(next_pos.x, player_pos.y)
@@ -1156,6 +1167,15 @@ func move_player_to(next_pos: Vector2) -> void:
 
 	if not is_position_walkable(player_pos):
 		player_pos = closest_walkable_point(player_pos)
+	update_player_motion(previous_pos)
+
+
+func update_player_motion(previous_pos: Vector2) -> void:
+	var travel := player_pos - previous_pos
+	if travel.length() <= 0.05:
+		return
+	player_facing = travel.normalized()
+	player_walk_phase += travel.length() * 0.075
 
 
 func closest_walkable_point(point: Vector2) -> Vector2:
@@ -2149,15 +2169,60 @@ func draw_door(rect: Rect2, color: Color, vertical: bool) -> void:
 
 func draw_rain(rect: Rect2, count: int) -> void:
 	for i in range(0, count):
-		var px: float = rect.position.x + float((i * 67 + 29) % int(rect.size.x))
-		var py: float = rect.position.y + float((i * 43 + 17) % int(rect.size.y))
-		draw_line(Vector2(px, py), Vector2(px - 13.0, py + 39.0), Color(0.33, 0.60, 0.59, 0.18), 1.0)
+		var px: float = rect.position.x + float((i * 67 + 29) % int(rect.size.x)) + sin(scene_clock * 0.7 + float(i)) * 4.0
+		var travel: float = fmod(float((i * 43 + 17) % int(rect.size.y)) + scene_clock * 170.0 + float(i * 9), rect.size.y + 70.0)
+		var py: float = rect.position.y + travel - 35.0
+		var alpha: float = 0.12 + 0.08 * abs(sin(scene_clock * 1.3 + float(i) * 0.37))
+		draw_line(Vector2(px, py), Vector2(px - 13.0, py + 39.0), Color(0.33, 0.60, 0.59, alpha), 1.0)
 
 
 func draw_tree_base(center: Vector2) -> void:
 	draw_circle(center + Vector2(0, 22), 54.0, Color(0.08, 0.12, 0.09))
 	draw_rect(Rect2(center + Vector2(-12, -8), Vector2(24, 96)), Color(0.25, 0.15, 0.09))
 	draw_circle(center + Vector2(0, 0), 50.0, Color(0.09, 0.22, 0.13))
+
+
+func draw_scene_motion_layers(after_player: bool) -> void:
+	if mode == "menu" or mode == "black" or active_stage != "":
+		return
+
+	if not after_player:
+		var flicker: float = 0.5 + 0.5 * sin(scene_clock * 5.7)
+		if current_map == "room":
+			draw_circle(Vector2(360, 355), 160.0, Color(0.85, 0.29, 0.10, 0.055 + flicker * 0.025))
+			draw_rain(Rect2(70, 76, 900, 560), 42)
+		elif current_map == "corridor":
+			draw_circle(Vector2(112, 352), 120.0, Color(0.85, 0.34, 0.12, 0.055 + flicker * 0.020))
+			draw_circle(Vector2(900, 404), 180.0, Color(0.12, 0.55, 0.60, 0.05))
+			draw_rain(Rect2(820, 126, 180, 500), 34)
+		elif current_map == "garden":
+			draw_rain(Rect2(30, 78, 980, 570), 92)
+		elif current_map == "junction":
+			draw_rain(Rect2(42, 82, 950, 552), 82)
+		elif current_map == "furnace":
+			draw_circle(Vector2(425, 342), 145.0, Color(0.90, 0.31, 0.10, 0.080 + flicker * 0.040))
+			draw_rain(Rect2(80, 80, 880, 550), 54)
+		return
+
+	if current_map == "garden":
+		draw_garden_canopy_foreground()
+	elif current_map == "corridor":
+		draw_rect(Rect2(0, 68, 1040, 46), Color(0.0, 0.0, 0.0, 0.22))
+	elif current_map == "furnace":
+		draw_rect(Rect2(0, 68, 1040, 36), Color(0.0, 0.0, 0.0, 0.20))
+
+	draw_rect(HIGH_ANGLE_FRAME, Color(0.0, 0.0, 0.0, 0.12))
+	draw_rect(Rect2(0, 68, 70, 585), Color(0.0, 0.0, 0.0, 0.20))
+	draw_rect(Rect2(970, 68, 70, 585), Color(0.0, 0.0, 0.0, 0.24))
+	draw_rect(Rect2(0, 608, 1040, 45), Color(0.0, 0.0, 0.0, 0.18))
+
+
+func draw_garden_canopy_foreground() -> void:
+	var canopy := Vector2(440, 270)
+	draw_circle(canopy + Vector2(-60, 8), 54.0, Color(0.04, 0.12, 0.07, 0.54))
+	draw_circle(canopy + Vector2(0, -28), 72.0, Color(0.04, 0.14, 0.08, 0.58))
+	draw_circle(canopy + Vector2(72, 12), 60.0, Color(0.035, 0.11, 0.07, 0.56))
+	draw_circle(canopy + Vector2(24, 50), 62.0, Color(0.04, 0.13, 0.08, 0.48))
 
 
 func draw_foreground() -> void:
@@ -2247,13 +2312,13 @@ func draw_area(item: Dictionary) -> void:
 func draw_npc(item: Dictionary) -> void:
 	var center := item_center(item)
 	var near := player_pos.distance_to(center) <= INTERACT_DISTANCE
-	var color := Color(0.50, 0.42, 0.31)
+	var accent := Color(0.50, 0.42, 0.31)
 	if near:
-		color = Color(0.76, 0.60, 0.33)
+		accent = Color(0.76, 0.60, 0.33)
 		draw_action_marker(center + Vector2(0, -60))
-	draw_circle(center + Vector2(0, -18), 12, color)
-	draw_rect(Rect2(center + Vector2(-10, -6), Vector2(20, 34)), Color(0.16, 0.13, 0.10))
-	draw_string(ThemeDB.fallback_font, center + Vector2(-32, -38), item["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.90, 0.84, 0.74))
+	draw_character_silhouette(center, Vector2(0.0, 1.0), 0.0, false, accent)
+	if near:
+		draw_string(ThemeDB.fallback_font, center + Vector2(-34, -78), item["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.90, 0.84, 0.74))
 
 
 func draw_action_marker(position: Vector2) -> void:
@@ -2265,6 +2330,91 @@ func draw_action_marker(position: Vector2) -> void:
 func draw_player() -> void:
 	if mode == "black" or mode == "menu":
 		return
+	if current_map == "room" and bool(flags.get("lying_on_bed", false)):
+		draw_lying_player()
+		return
+	draw_character_silhouette(player_pos, player_facing, player_walk_phase, true, Color(0.64, 0.52, 0.36))
+	if bubble_label.visible:
+		bubble_label.position = world_to_screen_position(player_pos) + Vector2(-95, -108)
+
+
+func draw_lying_player() -> void:
+	var bed_pos := Vector2(718, 392)
+	draw_polygon(
+		PackedVector2Array([
+			bed_pos + Vector2(-28, -30),
+			bed_pos + Vector2(24, -36),
+			bed_pos + Vector2(36, 40),
+			bed_pos + Vector2(-22, 46)
+		]),
+		PackedColorArray([
+			Color(0.05, 0.055, 0.050, 0.86),
+			Color(0.05, 0.055, 0.050, 0.86),
+			Color(0.05, 0.055, 0.050, 0.86),
+			Color(0.05, 0.055, 0.050, 0.86)
+		])
+	)
+	draw_line(bed_pos + Vector2(-16, -12), bed_pos + Vector2(20, 22), Color(0.15, 0.20, 0.18, 0.82), 13.0)
+	draw_circle(bed_pos + Vector2(-20, -30), 12.0, Color(0.08, 0.075, 0.065, 0.98))
+
+
+func draw_character_silhouette(base: Vector2, facing: Vector2, phase: float, is_player: bool, accent: Color) -> void:
+	var moving := player_pos.distance_to(target_pos) > 2.5 if is_player else false
+	var stride := sin(phase) if moving else sin(scene_clock * 1.2) * 0.10
+	var breathe := sin(scene_clock * 1.7 + phase) * 1.0
+	var side := 0.0
+	if abs(facing.x) > 0.12:
+		side = sign(facing.x)
+
+	draw_polygon(
+		PackedVector2Array([
+			base + Vector2(-24, 9),
+			base + Vector2(0, 2),
+			base + Vector2(25, 9),
+			base + Vector2(18, 17),
+			base + Vector2(-18, 17)
+		]),
+		PackedColorArray([
+			Color(0.0, 0.0, 0.0, 0.30),
+			Color(0.0, 0.0, 0.0, 0.24),
+			Color(0.0, 0.0, 0.0, 0.30),
+			Color(0.0, 0.0, 0.0, 0.20),
+			Color(0.0, 0.0, 0.0, 0.20)
+		])
+	)
+
+	var hip := base + Vector2(0, -13 + breathe)
+	var left_foot := base + Vector2(-8 + stride * 7.0, 5 + abs(stride) * 2.0)
+	var right_foot := base + Vector2(9 - stride * 7.0, 7 + abs(stride) * 1.5)
+	draw_line(hip + Vector2(-6, 0), left_foot, Color(0.055, 0.050, 0.045, 0.98), 5.0)
+	draw_line(hip + Vector2(6, 0), right_foot, Color(0.055, 0.050, 0.045, 0.98), 5.0)
+	draw_line(left_foot + Vector2(-5, 1), left_foot + Vector2(8, 1), Color(0.035, 0.032, 0.030, 0.98), 3.0)
+	draw_line(right_foot + Vector2(-5, 1), right_foot + Vector2(8, 1), Color(0.035, 0.032, 0.030, 0.98), 3.0)
+
+	var coat_color := Color(0.075, 0.070, 0.065, 0.98)
+	if is_player and inventory.has("雨衣"):
+		coat_color = Color(0.20, 0.045, 0.038, 0.98)
+	var top := base + Vector2(side * 2.0, -51 + breathe)
+	var shoulder_left := base + Vector2(-17 + side * 2.0, -39 + breathe)
+	var shoulder_right := base + Vector2(17 + side * 2.0, -39 + breathe)
+	var hem_left := base + Vector2(-21, -7)
+	var hem_right := base + Vector2(21, -7)
+	draw_polygon(
+		PackedVector2Array([top, shoulder_right, hem_right, base + Vector2(4, 1), hem_left, shoulder_left]),
+		PackedColorArray([coat_color, coat_color, coat_color, coat_color, coat_color, coat_color])
+	)
+	draw_line(shoulder_left, hem_left + Vector2(-4, -4), Color(0.035, 0.032, 0.030, 0.95), 5.0)
+	draw_line(shoulder_right, hem_right + Vector2(4, -4), Color(0.035, 0.032, 0.030, 0.95), 5.0)
+	draw_line(top + Vector2(-2, 9), base + Vector2(0, -7), Color(0.18, 0.17, 0.14, 0.55), 2.0)
+	draw_line(shoulder_left + Vector2(3, 3), hem_left + Vector2(7, -2), accent, 1.3)
+
+	var head := base + Vector2(side * 4.0, -64 + breathe)
+	draw_circle(head, 12.5, Color(0.095, 0.085, 0.073, 0.98))
+	draw_circle(head + Vector2(-4, -5), 7.0, Color(0.040, 0.036, 0.034, 0.98))
+	draw_line(head + Vector2(-10, 4), head + Vector2(8, 5), Color(0.03, 0.03, 0.028, 0.70), 3.0)
+	if is_player:
+		draw_line(head + Vector2(-5, 12), top + Vector2(-4, 0), Color(0.55, 0.45, 0.32, 0.38), 1.5)
+	return
 	if current_map == "room" and bool(flags.get("lying_on_bed", false)):
 		draw_rect(Rect2(Vector2(704, 356), Vector2(28, 92)), Color(0.16, 0.13, 0.10))
 		draw_rect(Rect2(Vector2(699, 386), Vector2(38, 60)), Color(0.10, 0.25, 0.24))
