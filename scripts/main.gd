@@ -177,7 +177,7 @@ func load_config() -> void:
 
 
 func load_assets() -> void:
-	menu_background = load_image_texture("res://assets/backgrounds/main_menu_woodblock_stage_v1.png")
+	menu_background = load_image_texture("res://assets/backgrounds/main_menu_title_screen_v2.png")
 	map_backgrounds = {
 		"room": load_image_texture("res://assets/stylized_maps/map_ear_room_v3_stylized.png"),
 		"corridor": load_image_texture("res://assets/stylized_maps/map_rear_corridor_v4_woodblock_stage.png"),
