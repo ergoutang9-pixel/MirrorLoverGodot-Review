@@ -9,6 +9,7 @@ extends Node
 
 var current_room: DioramaRoom
 var _rooms: Array[DioramaRoom] = []
+var _switch_cooldown := 0.0
 
 
 func _ready() -> void:
@@ -22,9 +23,10 @@ func _ready() -> void:
 		camera_rig.follow_player(player, true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_switch_cooldown = maxf(_switch_cooldown - delta, 0.0)
 	var zone := _zone_containing_player()
-	if zone != null and zone != current_room:
+	if zone != null and zone != current_room and _switch_cooldown <= 0.0:
 		_activate_zone(zone, false)
 
 
@@ -99,13 +101,13 @@ func _zone_containing_player() -> DioramaRoom:
 		return null
 
 	var best_room: DioramaRoom = null
-	var best_priority := -1
-	for index in range(_rooms.size()):
-		var room := _rooms[index]
+	var best_distance := INF
+	for room in _rooms:
 		if not room.trigger.get_overlapping_bodies().has(player):
 			continue
-		if index > best_priority:
-			best_priority = index
+		var distance := player.global_position.distance_squared_to(room.center.global_position)
+		if distance < best_distance:
+			best_distance = distance
 			best_room = room
 	return best_room
 
@@ -114,10 +116,12 @@ func _activate_zone(room: DioramaRoom, immediate: bool) -> void:
 	if room == null:
 		return
 	current_room = room
+	_switch_cooldown = 0.12
 	for candidate in _rooms:
-		candidate.set_active(candidate == room, 0.0)
+		candidate.set_active(candidate == room, 0.0 if immediate else 0.45)
 
 	if camera_rig != null and player != null:
+		camera_rig.set_room_context(room, immediate)
 		camera_rig.follow_player(player, immediate)
 
 

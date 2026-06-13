@@ -6,10 +6,19 @@ extends Node3D
 @export var room_size := Vector2.ONE
 @export var room_light_layer_index := 0
 @export_range(0.0, 0.60, 0.01) var inactive_light_ratio := 0.38
+@export var camera_size := 8.2
+@export var camera_offset := Vector3.ZERO
+@export var camera_distance := 14.8
+@export_range(0.0, 1.0, 0.01) var camera_room_center_weight := 0.35
 
 @onready var trigger: Area3D = $TriggerArea
 @onready var center: Marker3D = $Center
 @onready var visuals: Node3D = $Visuals
+@onready var collisions: Node3D = $Collisions
+@onready var props: Node3D = $Props
+@onready var interact_markers: Node3D = $InteractMarkers
+@onready var spawn_points: Node3D = $SpawnPoints
+@onready var exits: Node3D = $Exits
 @onready var lights: Node3D = $Lights
 
 var _light_energy: Dictionary = {}
@@ -44,8 +53,13 @@ func set_active(active: bool, light_fade_time := 0.0) -> void:
 func apply_room_light_layer(layer_index: int) -> void:
 	room_light_layer_index = layer_index
 	var mask := 1 << layer_index
-	_apply_visual_layer(visuals, mask)
-	_apply_light_mask(lights, mask)
+	_apply_visual_layer(self, mask)
+	_apply_light_mask(self, mask)
+
+
+func focus_position(player_position: Vector3) -> Vector3:
+	var room_focus := center.global_position if center != null else global_position
+	return player_position.lerp(room_focus, camera_room_center_weight) + camera_offset
 
 
 func _cache_light_energy(root: Node) -> void:

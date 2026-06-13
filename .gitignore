@@ -5,6 +5,7 @@
 # Logs and transient run output
 logs/
 *.log
+debug_screenshots/
 
 # Local duplicate/prototype run artifacts
 MirrorLoverPrototype/

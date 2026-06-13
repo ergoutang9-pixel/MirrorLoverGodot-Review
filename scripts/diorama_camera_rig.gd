@@ -8,6 +8,7 @@ extends Node3D
 @export var camera_size := 8.2
 
 var _player: Node3D
+var _room: DioramaRoom
 var _position_velocity := Vector3.ZERO
 var _has_camera_position := false
 
@@ -31,6 +32,18 @@ func follow_player(player: Node3D, immediate := false) -> void:
 		_has_camera_position = true
 
 
+func set_room_context(room: DioramaRoom, immediate := false) -> void:
+	_room = room
+	if _room != null:
+		camera_size = _room.camera_size
+		camera_distance = _room.camera_distance
+	_lock_camera()
+	if immediate and _player != null:
+		global_position = _position_for_focus(_player.global_position)
+		_position_velocity = Vector3.ZERO
+		_has_camera_position = true
+
+
 func _process(delta: float) -> void:
 	_lock_camera()
 	if _player == null:
@@ -41,6 +54,8 @@ func _process(delta: float) -> void:
 
 
 func _position_for_focus(focus: Vector3) -> Vector3:
+	if _room != null:
+		focus = _room.focus_position(focus)
 	var forward := -global_transform.basis.z.normalized()
 	return focus - forward * camera_distance
 
