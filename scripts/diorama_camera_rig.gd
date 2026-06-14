@@ -9,8 +9,15 @@ extends Node3D
 
 var _player: Node3D
 var _room: DioramaRoom
+var _portal_room_a: DioramaRoom
+var _portal_room_b: DioramaRoom
+var _portal_blend_t := 0.0
+var _portal_blend_active := false
 var _position_velocity := Vector3.ZERO
+var _focus_anchor := Vector3.ZERO
 var _has_camera_position := false
+var _has_focus_anchor := false
+var _camera_tween: Tween
 
 
 func _ready() -> void:
@@ -25,7 +32,7 @@ func follow_player(player: Node3D, immediate := false) -> void:
 	if _player == null:
 		return
 
-	var target_pos := _position_for_focus(_player.global_position)
+	var target_pos := _position_for_focus(_target_focus_position())
 	if immediate or not _has_camera_position:
 		global_position = target_pos
 		_position_velocity = Vector3.ZERO
@@ -33,15 +40,60 @@ func follow_player(player: Node3D, immediate := false) -> void:
 
 
 func set_room_context(room: DioramaRoom, immediate := false) -> void:
+	var room_changed := _room != room
 	_room = room
+	_portal_blend_active = false
+	var target_size := camera_size
+	var target_distance := camera_distance
+	var duration := 0.65
 	if _room != null:
-		camera_size = _room.camera_size
-		camera_distance = _room.camera_distance
+		target_size = _room.get_camera_size()
+		target_distance = _room.get_camera_distance()
+		duration = _room.get_camera_transition_duration()
+
+	if room_changed or immediate:
+		_has_focus_anchor = false
+
+	if _camera_tween != null:
+		_camera_tween.kill()
+		_camera_tween = null
+
+	if immediate:
+		camera_size = target_size
+		camera_distance = target_distance
+	else:
+		_camera_tween = create_tween()
+		_camera_tween.set_parallel(true)
+		_camera_tween.set_trans(Tween.TRANS_SINE)
+		_camera_tween.set_ease(Tween.EASE_IN_OUT)
+		_camera_tween.tween_property(self, "camera_size", target_size, duration).from_current()
+		_camera_tween.tween_property(self, "camera_distance", target_distance, duration).from_current()
+
 	_lock_camera()
 	if immediate and _player != null:
-		global_position = _position_for_focus(_player.global_position)
+		global_position = _position_for_focus(_target_focus_position())
 		_position_velocity = Vector3.ZERO
 		_has_camera_position = true
+
+
+func set_portal_blend(room_a: DioramaRoom, room_b: DioramaRoom, blend_t: float) -> void:
+	if room_a == null or room_b == null:
+		return
+	_portal_room_a = room_a
+	_portal_room_b = room_b
+	_portal_blend_t = clampf(blend_t, 0.0, 1.0)
+	_portal_blend_active = true
+	_has_focus_anchor = false
+	camera_size = lerpf(room_a.get_camera_size(), room_b.get_camera_size(), _portal_blend_t)
+	camera_distance = lerpf(room_a.get_camera_distance(), room_b.get_camera_distance(), _portal_blend_t)
+	_lock_camera()
+
+
+func clear_portal_blend(room: DioramaRoom, immediate := false) -> void:
+	_portal_blend_active = false
+	_portal_room_a = null
+	_portal_room_b = null
+	set_room_context(room, immediate)
 
 
 func _process(delta: float) -> void:
@@ -49,15 +101,53 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 
-	var target_pos := _position_for_focus(_player.global_position)
+	var target_pos := _position_for_focus(_target_focus_position())
 	global_position = _smooth_damp_vec3(global_position, target_pos, delta)
 
 
 func _position_for_focus(focus: Vector3) -> Vector3:
-	if _room != null:
-		focus = _room.focus_position(focus)
 	var forward := -global_transform.basis.z.normalized()
 	return focus - forward * camera_distance
+
+
+func _target_focus_position() -> Vector3:
+	if _player == null:
+		return global_position
+	var focus := _player.global_position
+	if _portal_blend_active and _portal_room_a != null and _portal_room_b != null:
+		var velocity := _player_velocity()
+		var focus_a := _portal_room_a.focus_position(_player.global_position, velocity)
+		var focus_b := _portal_room_b.focus_position(_player.global_position, velocity)
+		return focus_a.lerp(focus_b, _portal_blend_t)
+	elif _room != null:
+		focus = _room.focus_position(_player.global_position, _player_velocity())
+		focus = _apply_dead_zone(focus, _room.get_camera_dead_zone())
+	return focus
+
+
+func _player_velocity() -> Vector3:
+	if _player is CharacterBody3D:
+		return (_player as CharacterBody3D).velocity
+	return Vector3.ZERO
+
+
+func _apply_dead_zone(raw_focus: Vector3, dead_zone: Vector2) -> Vector3:
+	if dead_zone.x <= 0.001 and dead_zone.y <= 0.001:
+		_focus_anchor = raw_focus
+		_has_focus_anchor = true
+		return raw_focus
+	if not _has_focus_anchor:
+		_focus_anchor = raw_focus
+		_has_focus_anchor = true
+		return _focus_anchor
+
+	var offset := raw_focus - _focus_anchor
+	if absf(offset.x) > dead_zone.x:
+		_focus_anchor.x = raw_focus.x - signf(offset.x) * dead_zone.x
+	if absf(offset.z) > dead_zone.y:
+		_focus_anchor.z = raw_focus.z - signf(offset.z) * dead_zone.y
+	_focus_anchor.y = raw_focus.y
+	return _focus_anchor
 
 
 func _lock_camera() -> void:
