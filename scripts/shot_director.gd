@@ -168,8 +168,8 @@ func apply_overview_profile() -> void:
 		room.set_light_ratio(0.68, 0.18)
 		_set_path_list_visible(room, room.cutaway_walls, true)
 	if camera_rig != null:
-		camera_rig.camera_size = 17.5
-		camera_rig.camera_distance = 27.0
+		camera_rig.camera_size = 24.5
+		camera_rig.camera_distance = 34.0
 	current_visibility_state = "Overview"
 	camera_owner = "Overview"
 

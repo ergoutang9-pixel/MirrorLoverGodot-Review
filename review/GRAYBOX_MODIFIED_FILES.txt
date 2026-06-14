@@ -1,0 +1,16 @@
+scripts/diorama_stage.gd
+scripts/diorama_camera_rig.gd
+scripts/shot_director.gd
+review/CAMERA_VIEW_FIX_SUMMARY.md
+review/reference/MirrorLover_Prologue_Graybox_Planning.jpg
+review/reference/REFERENCE_USAGE.md
+review/REAL_SCALE_AUDIT.md
+review/SCALE_CHANGELOG.md
+review/GRAYBOX_GEOMETRY_AUDIT.md
+review/GRAYBOX_CLEANUP_SUMMARY.md
+review/GRAYBOX_REMOVED_NODES.txt
+review/GRAYBOX_RENAMED_NODES.txt
+review/WALL_EXPANSION_AUDIT.md
+review/GRAYBOX_MODIFIED_FILES.txt
+review/TEST_RESULTS/
+review/TEST_RESULTS/view_fix_summary.json

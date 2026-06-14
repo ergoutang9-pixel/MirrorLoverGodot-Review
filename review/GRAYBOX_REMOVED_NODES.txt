@@ -1,0 +1,14 @@
+Node Path | Original Purpose | Reason | Collision Preserved
+Rooms/CremationHallInterior/Shared/SteamMarker | Temporary steam/marker sphere | Banned for this round; not part of graybox scale/wall review | Not applicable
+Rooms/CremationHallInterior/AfterState/RainLeakArea | Temporary rain leak marker | Banned for this round; no rain effects or markers | Not applicable
+Rooms/CremationHallInterior/BeforeState/NormalRoofPanel | Temporary roof panel | Roof should be removed for cutaway stage language | Not applicable
+Rooms/CremationHallInterior/AfterState/BrokenRoofPanel | Temporary broken roof marker | Roof/rain accident art paused this round | Not applicable
+Rooms/Crossroad/Visuals/MainWalls/NorthShortWall | Generic wall strip | Replaced by named turn/return walls | Yes, rebuilt
+Rooms/Crossroad/Visuals/MainWalls/SouthShortWall | Generic wall strip | Replaced by NearCutaway turn wall | Yes, rebuilt
+Rooms/Crossroad/Visuals/TransitionWalls/CremationPinchNorth | Generic pinch block | Replaced by porch preview pier | Yes, rebuilt
+Rooms/Crossroad/Visuals/TransitionWalls/CremationPinchSouth | Generic pinch block | Replaced by porch preview pier | Yes, rebuilt
+Rooms/CremationHallEntrance/Visuals/TransitionWalls/ThickPortalNorthPillar | Vague pillar | Replaced by named inner/outer porch piers | Yes, rebuilt
+Rooms/CremationHallEntrance/Visuals/TransitionWalls/ThickPortalSouthPillar | Vague pillar | Replaced by named inner/outer porch piers | Yes, rebuilt
+Rooms/CremationHallInterior/Visuals/MainWalls/NorthWall | Generic wall | Replaced by FurnaceFunctionalWall | Yes, rebuilt
+Rooms/CremationHallInterior/Visuals/MainWalls/SouthWall | Generic wall | Replaced by NearCutawayWall | Yes, rebuilt
+Rooms/CremationHallInterior/Shared/PipeMachine | Vague equipment block | Replaced by named control equipment and side pipes | Yes, rebuilt

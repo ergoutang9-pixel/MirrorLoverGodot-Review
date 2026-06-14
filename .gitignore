@@ -6,6 +6,9 @@
 logs/
 *.log
 debug_screenshots/
+*.zip
+review/SCREENSHOTS/
+review/VIDEOS/
 
 # Local duplicate/prototype run artifacts
 MirrorLoverPrototype/

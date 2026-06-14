@@ -2,7 +2,7 @@ class_name DioramaCameraRig
 extends Node3D
 
 @export var camera: Camera3D
-@export var fixed_rotation_degrees := Vector3(-38.0, 45.0, 0.0)
+@export var fixed_rotation_degrees := Vector3(-46.0, 42.0, 0.0)
 @export var camera_distance := 14.8
 @export var follow_smoothing := 0.28
 @export var camera_size := 8.2
