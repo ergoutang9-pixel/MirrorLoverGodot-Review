@@ -2,6 +2,7 @@ scripts/diorama_stage.gd
 scripts/diorama_camera_rig.gd
 scripts/shot_director.gd
 review/CAMERA_VIEW_FIX_SUMMARY.md
+review/GIT_SYNC_COMPANY.md
 review/reference/MirrorLover_Prologue_Graybox_Planning.jpg
 review/reference/REFERENCE_USAGE.md
 review/REAL_SCALE_AUDIT.md
