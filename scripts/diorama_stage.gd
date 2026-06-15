@@ -831,6 +831,8 @@ func _build_cremation_hall_interior() -> void:
 
 	_add_box(floor, floor_collision, "CremationHall_Floor", Vector3(9.2, FLOOR_THICKNESS, 11.0), Vector3(16.55, -0.08, 3.45), Color(0.56, 0.57, 0.54), false)
 	_add_box(floor, floor_collision, "CremationHall_EntranceThreshold", Vector3(0.82, FLOOR_THICKNESS, 1.66), Vector3(12.02, -0.08, 3.05), Color(0.49, 0.50, 0.47), false)
+	_add_box(floor, floor_collision, "CremationHall_EntryBufferFloor", Vector3(1.72, FLOOR_THICKNESS, 2.20), Vector3(12.92, -0.08, 3.05), Color(0.53, 0.54, 0.51), false)
+	_add_box(floor, floor_collision, "CremationHall_SideWorkBandFloor", Vector3(2.65, FLOOR_THICKNESS, 6.90), Vector3(19.42, -0.08, 4.15), Color(0.52, 0.53, 0.50), false)
 	var north := _add_box(walls, wall_collision, "CremationHall_FurnaceFunctionalWall", Vector3(9.2, HALL_WALL_HEIGHT, WALL_THICKNESS), Vector3(16.55, HALL_WALL_HEIGHT * 0.5, -2.05), Color(0.69, 0.70, 0.67))
 	var south := _add_box(walls, wall_collision, "CremationHall_NearCutawayWall", Vector3(9.2, HALL_WALL_HEIGHT, WALL_THICKNESS), Vector3(16.55, HALL_WALL_HEIGHT * 0.5, 8.95), Color(0.69, 0.70, 0.67))
 	var east := _add_box(walls, wall_collision, "CremationHall_EquipmentSideWall", Vector3(WALL_THICKNESS, 2.20, 6.40), Vector3(21.15, 1.10, 1.30), Color(0.69, 0.70, 0.67))
@@ -847,8 +849,11 @@ func _build_cremation_hall_interior() -> void:
 	_add_cylinder(shared, null, "CremationHall_SidePipe_Left", 0.08, 1.62, Vector3(16.30, 1.82, -0.80), Color(0.47, 0.48, 0.45))
 	_add_cylinder(shared, null, "CremationHall_SidePipe_Right", 0.08, 1.62, Vector3(18.80, 1.82, -0.80), Color(0.47, 0.48, 0.45))
 	_add_box(shared, prop_collision, "CremationHall_WorkTable", Vector3(1.80, 0.86, 0.72), Vector3(13.55, 0.43, 6.50), Color(0.52, 0.50, 0.44))
+	_add_box(shared, prop_collision, "CremationHall_WristbandRegister", Vector3(0.78, 0.88, 0.46), Vector3(13.02, 0.44, 5.62), Color(0.50, 0.49, 0.43))
+	_add_box(shared, null, "CremationHall_WristbandTray", Vector3(0.48, 0.06, 0.24), Vector3(13.02, 0.91, 5.62), Color(0.30, 0.31, 0.29), false)
 	_add_box(shared, prop_collision, "CremationHall_ControlEquipment", Vector3(1.12, 1.05, 0.72), Vector3(20.45, 0.52, 0.82), Color(0.55, 0.56, 0.52))
 	_add_box(shared, null, "CremationHall_ControlPanel", Vector3(0.09, 0.92, 1.05), Vector3(21.02, 1.18, 0.82), Color(0.42, 0.44, 0.40), false)
+	_add_box(shared, null, "CremationHall_SideWorkRouteMark", Vector3(0.18, 0.04, 5.80), Vector3(18.20, 0.04, 4.80), Color(0.32, 0.36, 0.34), false)
 	_add_capsule(shared, "CremationHall_LaoZhangNPC", Vector3(13.15, 0.05, 2.20), Color(0.70, 0.70, 0.66), 0.28, REFERENCE_HUMAN_HEIGHT)
 
 	_add_box(before, null, "CremationHall_CoveredBody", Vector3(1.62, 0.25, 0.48), Vector3(14.35, 0.88, 3.75), Color(0.82, 0.82, 0.78), false)
@@ -874,6 +879,7 @@ func _build_cremation_hall_interior() -> void:
 	_add_marker(room, "Exits", "Exit_Hall_ToEntrance", Vector3(11.72, 0.08, 3.05))
 	_add_marker(room, "InteractionMarkers", "FurnaceMarker", Vector3(17.55, 0.08, 2.70))
 	_add_marker(room, "InteractionMarkers", "BodyTableMarker", Vector3(14.35, 0.08, 4.65))
+	_add_marker(room, "InteractionMarkers", "WristbandRegisterMarker", Vector3(13.02, 0.08, 5.15))
 	_add_marker(room, "InteractionMarkers", "Trigger_FurnaceAccident", Vector3(16.95, 0.08, 2.70))
 	_add_marker(room, "InteractionMarkers", "DrainageMarker", Vector3(15.55, 0.08, 6.95))
 	_add_adjacent_boxes(room, "PreviousAdjacent", [
