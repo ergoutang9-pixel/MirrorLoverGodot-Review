@@ -1,0 +1,72 @@
+《镜中情人》v5.1 夜间连续空间整改总结
+
+时间：2026-06-15 23:52 +08:00
+
+基线分支：
+- company/feature/prologue-presentation-v4
+
+基线 commit：
+- 34cfa4b feat(prologue): add presentation camera dialogue and event flow
+
+新分支：
+- refactor/prologue-continuous-spatial-units
+
+当前最新 commit：
+- 分支 HEAD（本报告提交所在 commit；请以 git log -1 为准）
+- 最新功能/测试 commit：4431196 test(space): add continuous spatial unit regression coverage
+
+本轮提交：
+- e3e96e1 refactor(space): keep ear room corridor geometry continuous
+- 52df405 refactor(space): assemble garden crossroad and porch unit
+- e77a7ef refactor(space): assemble cremation entrance and hall work unit
+- 4431196 test(space): add continuous spatial unit regression coverage
+- docs(review): add overnight spatial refactor report
+
+完成的空间单元：
+- Unit A：EarRoom + RearDormCorridor
+  - 耳房和后侧走廊保持同一世界坐标连续存在。
+  - EarRoom Door 增加实体门状态：Closed / Opening / Open / Closing / Locked。
+  - 门默认关闭，玩家靠近门槛时自动打开，门碰撞随状态启停。
+  - 开门时耳房与走廊几何同时存在，不再靠隐藏走廊制造遮挡。
+
+- Unit B：SmallGarden + Crossroad + CremationHallEntrance
+  - 小花园、岔路、火化间门廊被归为同一室外局部空间单元。
+  - 补充 Crossroad_GardenToPorch_ContinuousPaving 与 CremationEntrance_CrossroadPavingOverlap，强化花园到门廊的连续铺地关系。
+  - Crossroad 与 CremationHallEntrance 继续共用 Shot_CremationApproach。
+
+- Unit C：CremationHallEntrance inner threshold + CremationHallInterior work area
+  - 补充 CremationHall_EntryBufferFloor、CremationHall_SideWorkBandFloor、CremationHall_WristbandRegister、CremationHall_WristbandTray、CremationHall_SideWorkRouteMark。
+  - 焚化厅现在包含入口缓冲、炉体、炉门、停尸台、工作台、控制设备、排水沟、腕牌/登记位置、侧边工作带和老张站位。
+  - 事故前后继续使用同一套焚化厅空间，只切换 BeforeState / AfterState。
+
+已移除或停用的整房显隐逻辑：
+- ShotDirector 不再根据 Current / Hidden 状态隐藏 room.visuals。
+- Shared 节点不再因 Room Hidden 被关闭。
+- 非当前空间通过灯光比例降低表达远近关系，不再整块消失。
+- _add_adjacent_boxes 仍保持停用，不再生成完整 NextPreview / PreviousTrace 房间碎片。
+
+仍保留的兼容逻辑：
+- Room / Portal / Shot 的逻辑状态仍存在，用于当前 Zone、Portal settle、Shot ID、灯光和测试统计。
+- visibility_state 仍写入 Room meta，但只作为逻辑状态，不再拥有完整几何换台权。
+- Portal 仍负责 Engage / Crossing / Settle 与正反向判断。
+- ShotDirector 仍接收 Portal 事件并更新 active_shot_id，但不会隐藏完整房间几何。
+
+Camera / Portal / Door / Occlusion 实现方式：
+- Camera：全序章仍只有一台 Camera3D，CameraRig 保留 yaw、zoom、pan、soft follow、recenter、state save/restore。
+- Portal：RoomPortal3D 状态机保留，40 次正反向 round trip 测试通过。
+- Door：新增 DoorState3D，耳房门根据玩家距离自动 open/close；Closed/Locked 开启碰撞，Open/Opening 关闭碰撞。
+- Occlusion：杨桃树 NearCanopy / LowBranches 保持 camera_occluder，旋转回归测试确认主要 cutaway 和结构墙组不被误关。
+
+运行主场景：
+- 使用 Godot Standard 4.6.3 打开 project.godot。
+- 主场景：res://scenes/diorama_stage.tscn。
+- 本机快捷方式仍可用：打开最新版游戏.bat。
+
+明天人工验收重点：
+- 耳房开门后能否看到真实走廊。
+- 玩家跨门时耳房和走廊是否仍在同一建筑空间。
+- 花园、岔路、门廊是否还能被相机连续观察，而不是逐个换台。
+- 焚化厅入口缓冲、登记点、炉体、停尸台、工作台、侧边工作带是否形成清楚工作关系。
+- 普通跨区时 yaw / zoom / pan 是否保持。
+- 旋转相机后门框、墙体、树冠和设备是否仍然成立。
+- 正常模式是否仍无调试体。

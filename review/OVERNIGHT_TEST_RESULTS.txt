@@ -1,0 +1,36 @@
+Godot：
+- Godot Engine v4.6.3.stable.official.7d41c59c4
+
+基线测试：
+- 2026-06-15 重构前，company/feature/prologue-presentation-v4 @ 34cfa4b 全部现有 14 条自动测试通过。
+
+本轮最终测试：
+- camera_controls_test：PASS
+- dialogue_test：PASS
+- transition_overlay_test：PASS
+- furnace_event_test：PASS
+- portal_round_trip_test：PASS
+- corridor_garden_return_test：PASS
+- full_route_test：PASS
+- tree_occlusion_test：PASS
+- wall_visibility_test：PASS
+- wall_expansion_state_test：PASS
+- collision_regression_test：PASS
+- scale_clearance_test：PASS
+- door_clearance_test：PASS
+- interaction_clearance_test：PASS
+- ear_room_corridor_continuity_test：PASS
+- garden_porch_continuity_test：PASS
+- cremation_hall_spatial_unit_test：PASS
+- portal_no_whole_room_visibility_switch_test：PASS
+- camera_state_across_threshold_test：PASS
+- single_active_camera_test：PASS
+- door_state_and_visibility_test：PASS
+- occlusion_rotation_regression_test：PASS
+
+Portal round trip：
+- 40 cases passed.
+- 包含 5 个 Portal 正反向各 3 次，以及 Corridor/Garden 门槛抖动往返 10 次。
+
+最终结论：
+- 22 / 22 自动测试通过。

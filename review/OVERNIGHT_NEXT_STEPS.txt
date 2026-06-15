@@ -1,0 +1,28 @@
+建议明天继续：
+
+1. 人工试玩优先检查空间连续性。
+- EarRoom -> RearDormCorridor 门槛。
+- RearDormCorridor -> SmallGarden 院门。
+- SmallGarden -> Crossroad -> CremationHallEntrance。
+- CremationHallEntrance -> CremationHallInterior。
+
+2. 重点旋转相机观察。
+- 检查门框、墙厚、台阶、树冠、近墙、炉体、管道是否在 yaw 改变后仍然成立。
+
+3. 决定 EarRoom door 的正式交互方式。
+- 保持靠近自动开门。
+- 或改为调查/按键开门。
+- 或接入剧情锁门。
+
+4. 扩展真正的 rotation-aware wall/roof system。
+- 按 WallSegmentGroup、RoofGroup、ForegroundOccluderGroup 分类。
+- 根据 Camera yaw、Camera-to-player ray、Camera-to-focus ray 判定隐藏、降低或保留。
+
+5. 若人工确认空间连续性成立，再继续接夜间氛围。
+- 雨声、漏雨、蒸汽、炉火、灯光闪烁可以后续再接。
+- 不建议在人工确认前继续叠美术和复杂演出。
+
+6. 公司电脑同步方式。
+- 在公司电脑进入 MirrorLoverGodot 工程目录。
+- 拉取远程分支 refactor/prologue-continuous-spatial-units。
+- 切换到该分支后用 Godot Standard 4.6.3 打开 project.godot。
