@@ -1,0 +1,8 @@
+﻿这是当前完整工程包，不包含 .git、.godot、旧ZIP、缓存、截图视频和原始日志。
+
+对应家里最新提交：36a7882 Fix P0 portal camera visibility ownership
+
+公司电脑使用：
+1. 解压这个 ZIP。
+2. 用 Godot 打开解压目录里的 project.godot。
+3. 如果你要覆盖公司原来的 MIRRORLOVER，先把公司旧文件夹改名备份，再把这个解压后的文件夹改名为 MIRRORLOVER。

@@ -387,10 +387,10 @@ func _add_shot_profile(
 	profile.transition_duration = transition_duration
 	profile.base_target_offset = target_offset
 	profile.camera_distance = camera_distance
-	profile.room_center_weight = center_weight
+	profile.room_center_weight = minf(center_weight, 0.24)
 	profile.dead_zone_width = dead_zone.x
 	profile.dead_zone_height = dead_zone.y
-	profile.forward_look_ahead = lookahead_distance
+	profile.forward_look_ahead = minf(lookahead_distance, 0.28)
 	room.shot_profiles.append(profile)
 	return profile
 
@@ -503,7 +503,7 @@ func _build_rear_dorm_corridor() -> void:
 	room.cutaway_walls = [room.get_path_to(south_left), room.get_path_to(south_mid)]
 	room.transition_walls = [room.get_path_to(west)]
 	room.default_shot_id = &"Shot_RearCorridor"
-	_add_shot_profile(room, &"Shot_RearCorridor", 7.8, 0.65, Vector3(0.05, 0.0, -0.02), 16.0, 0.52, Vector2(0.68, 0.40), 1.40)
+	_add_shot_profile(room, &"Shot_RearCorridor", 7.8, 0.65, Vector3(0.04, 0.0, -0.02), 16.0, 0.12, Vector2(0.46, 0.32), 0.55)
 
 	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromEarRoom", Vector3(-8.60, 0.08, -1.12))
 	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromGarden", Vector3(0.15, 0.08, -0.35))
@@ -525,8 +525,8 @@ func _build_rear_dorm_corridor() -> void:
 func _build_small_garden() -> void:
 	var room := _create_room(
 		"SmallGarden",
-		Vector3(2.95, 0.0, 4.20),
-		Vector2(8.6, 9.8),
+		Vector3(2.35, 0.0, 4.20),
+		Vector2(9.8, 11.4),
 		false,
 		9.8,
 		0.80,
@@ -548,17 +548,20 @@ func _build_small_garden() -> void:
 	var hidden_collision := _group(room, "Collisions/HiddenBoundaryCollisions")
 	var prop_collision := _group(room, "Collisions/PropCollisions")
 
-	_add_box(floor, floor_collision, "Garden_StoneFloor", Vector3(8.6, FLOOR_THICKNESS, 9.8), Vector3(2.95, -0.08, 4.20), Color(0.60, 0.63, 0.58), false)
+	_add_box(floor, floor_collision, "Garden_StoneFloor", Vector3(9.8, FLOOR_THICKNESS, 11.4), Vector3(2.35, -0.08, 4.20), Color(0.60, 0.63, 0.58), false)
 	_add_box(floor, floor_collision, "Garden_CorridorStep_Outer", Vector3(1.95, FLOOR_THICKNESS, 0.48), Vector3(0.15, -0.08, 0.68), Color(0.50, 0.52, 0.49), false)
 	_add_box(floor, floor_collision, "Garden_CorridorStep_Inner", Vector3(1.65, FLOOR_THICKNESS, 0.44), Vector3(0.35, -0.08, 1.02), Color(0.52, 0.54, 0.50), false)
 
-	var north_left := _add_box(walls, wall_collision, "Garden_CorridorGateWall_Left", Vector3(0.58, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(-1.06, LOW_WALL_HEIGHT * 0.5, -0.70), Color(0.56, 0.59, 0.55))
-	var north_right := _add_box(walls, wall_collision, "Garden_NorthLowWall", Vector3(5.35, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(4.50, LOW_WALL_HEIGHT * 0.5, -0.70), Color(0.56, 0.59, 0.55))
-	var west_south := _add_box(walls, wall_collision, "Garden_WestLowWall", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 6.90), Vector3(-1.35, LOW_WALL_HEIGHT * 0.5, 5.50), Color(0.56, 0.59, 0.55))
-	var south := _add_box(walls, wall_collision, "Garden_SouthNearCutawayLowWall", Vector3(8.6, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(2.95, LOW_WALL_HEIGHT * 0.5, 9.10), Color(0.56, 0.59, 0.55))
-	var east_n := _add_box(walls, wall_collision, "Garden_CrossroadGateWall_North", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 2.05), Vector3(7.25, LOW_WALL_HEIGHT * 0.5, 1.32), Color(0.56, 0.59, 0.55))
-	var east_s := _add_box(walls, wall_collision, "Garden_CrossroadGateWall_South", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 3.30), Vector3(7.25, LOW_WALL_HEIGHT * 0.5, 7.15), Color(0.56, 0.59, 0.55))
+	var north_left := _add_box(walls, wall_collision, "Garden_CorridorGateWall_Left", Vector3(1.78, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(-1.66, LOW_WALL_HEIGHT * 0.5, -1.50), Color(0.56, 0.59, 0.55))
+	var north_right := _add_box(walls, wall_collision, "Garden_NorthLowWall", Vector3(5.35, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(4.50, LOW_WALL_HEIGHT * 0.5, -1.50), Color(0.56, 0.59, 0.55))
+	var west_south := _add_box(walls, wall_collision, "Garden_WestLowWall", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 8.80), Vector3(-2.55, LOW_WALL_HEIGHT * 0.5, 5.50), Color(0.56, 0.59, 0.55))
+	var south := _add_box(walls, wall_collision, "Garden_SouthNearCutawayLowWall", Vector3(9.8, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(2.35, LOW_WALL_HEIGHT * 0.5, 9.90), Color(0.56, 0.59, 0.55))
+	var east_n := _add_box(walls, wall_collision, "Garden_CrossroadGateWall_North", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 3.85), Vector3(7.25, LOW_WALL_HEIGHT * 0.5, 0.43), Color(0.56, 0.59, 0.55))
+	var east_s := _add_box(walls, wall_collision, "Garden_CrossroadGateWall_South", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 4.40), Vector3(7.25, LOW_WALL_HEIGHT * 0.5, 7.70), Color(0.56, 0.59, 0.55))
 	_add_hidden_collision(hidden_collision, "Garden_EastBoundaryCollision", Vector3(WALL_THICKNESS, 1.0, 0.95), Vector3(7.28, 0.50, 5.25))
+	_add_hidden_collision(hidden_collision, "Garden_SouthEdgeHiddenBoundary", Vector3(9.90, 1.15, WALL_THICKNESS), Vector3(2.35, 0.58, 10.05))
+	_add_hidden_collision(hidden_collision, "Garden_WestEdgeHiddenBoundary", Vector3(WALL_THICKNESS, 1.15, 8.90), Vector3(-2.68, 0.58, 5.50))
+	_add_hidden_collision(hidden_collision, "Garden_SouthWestCornerHiddenBoundary", Vector3(0.85, 1.15, 0.85), Vector3(-2.28, 0.58, 9.62))
 	_add_box(transition, null, "Garden_CorridorGateFrame", Vector3(1.92, 2.10, 0.16), Vector3(0.20, 1.05, 0.45), Color(0.54, 0.56, 0.52), false)
 	_add_box(transition, null, "Garden_CrossroadGateThreshold", Vector3(0.58, 0.08, 1.70), Vector3(6.62, 0.04, 3.45), Color(0.48, 0.50, 0.47), false)
 
@@ -572,11 +575,11 @@ func _build_small_garden() -> void:
 	near_canopy.add_to_group(&"camera_occluder")
 	low_branches.add_to_group(&"camera_occluder")
 	_add_collision_body(prop_collision, "Garden_StarfruitTree_TreeCollision", Vector3(1.70, 1.32, 1.70), Vector3(3.28, 0.66, 5.05), Color(0.92, 0.28, 0.20, 0.24))
-	_add_box(props, prop_collision, "Garden_Bench", Vector3(1.60, 0.46, 0.48), Vector3(1.05, 0.23, 7.28), Color(0.55, 0.53, 0.46))
-	_add_box(props, prop_collision, "Garden_WestPlanter", Vector3(0.66, 0.42, 3.10), Vector3(-0.55, 0.21, 4.30), Color(0.44, 0.52, 0.45))
-	_add_box(props, prop_collision, "Garden_EastPlanter", Vector3(0.66, 0.42, 2.65), Vector3(6.32, 0.21, 6.28), Color(0.44, 0.52, 0.45))
-	_add_box(props, prop_collision, "Garden_WaterTrough", Vector3(1.45, 0.52, 0.62), Vector3(5.35, 0.26, 8.18), Color(0.42, 0.50, 0.50))
-	_add_box(props, null, "Garden_DrainageChannel", Vector3(5.40, 0.05, 0.16), Vector3(2.85, 0.03, 8.55), Color(0.30, 0.36, 0.34), false)
+	_add_box(props, prop_collision, "Garden_Bench", Vector3(1.60, 0.46, 0.48), Vector3(0.25, 0.23, 8.18), Color(0.55, 0.53, 0.46))
+	_add_box(props, prop_collision, "Garden_WestPlanter", Vector3(0.66, 0.42, 3.70), Vector3(-1.35, 0.21, 4.80), Color(0.44, 0.52, 0.45))
+	_add_box(props, prop_collision, "Garden_EastPlanter", Vector3(0.66, 0.42, 3.20), Vector3(6.32, 0.21, 7.12), Color(0.44, 0.52, 0.45))
+	_add_box(props, prop_collision, "Garden_WaterTrough", Vector3(1.45, 0.52, 0.62), Vector3(5.35, 0.26, 9.00), Color(0.42, 0.50, 0.50))
+	_add_box(props, null, "Garden_DrainageChannel", Vector3(6.80, 0.05, 0.16), Vector3(2.35, 0.03, 9.35), Color(0.30, 0.36, 0.34), false)
 	_add_box(props, null, "Garden_LockedOfficeDoorHint", Vector3(0.08, 1.90, 0.92), Vector3(7.14, 0.95, 1.05), Color(0.38, 0.40, 0.38), false)
 
 	room.main_walls = [room.get_path_to(north_left), room.get_path_to(north_right), room.get_path_to(east_n)]
@@ -586,7 +589,7 @@ func _build_small_garden() -> void:
 	room.occlusion_fade_radius = 3.25
 	room.occlusion_fade_alpha = 0.22
 	room.default_shot_id = &"Shot_SmallGarden"
-	_add_shot_profile(room, &"Shot_SmallGarden", 11.0, 0.70, Vector3(0.22, 0.0, 0.32), 21.0, 0.42, Vector2(0.95, 0.72), 0.90)
+	_add_shot_profile(room, &"Shot_SmallGarden", 11.0, 0.70, Vector3(0.12, 0.0, 0.18), 21.0, 0.14, Vector2(0.58, 0.45), 0.55)
 
 	_add_marker(room, "SpawnPoints", "Spawn_Garden_FromCorridor", Vector3(0.45, 0.08, 1.25))
 	_add_marker(room, "SpawnPoints", "Spawn_Garden_FromCrossroad", Vector3(6.15, 0.08, 3.45))
@@ -1051,18 +1054,9 @@ func _add_debug_box(parent: Node3D, node_name: String, size: Vector3, pos: Vecto
 	parent.add_child(visual)
 
 
-func _add_adjacent_boxes(room: DioramaRoom, group_name: String, specs: Array) -> void:
-	var parent := room.get_node("VisibilityGroups/%s" % group_name) as Node3D
-	for spec in specs:
-		var visual := MeshInstance3D.new()
-		visual.name = String(spec["name"])
-		var mesh := BoxMesh.new()
-		mesh.size = spec["size"]
-		visual.mesh = mesh
-		visual.position = spec["pos"]
-		visual.material_override = _standard_material(spec["color"])
-		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(visual)
+func _add_adjacent_boxes(_room: DioramaRoom, _group_name: String, _specs: Array) -> void:
+	# The current graybox reads better without detached preview fragments around the active room.
+	return
 
 
 func _add_cylinder(
@@ -1171,15 +1165,16 @@ func _make_camera_rig() -> DioramaCameraRig:
 	var rig := CAMERA_RIG_SCRIPT.new() as DioramaCameraRig
 	rig.name = "CameraRig"
 	rig.fixed_rotation_degrees = Vector3(-46.0, 42.0, 0.0)
-	rig.camera_distance = 12.2
-	rig.follow_smoothing = 0.24
-	rig.camera_size = 5.4
+	rig.camera_distance = 18.0
+	rig.follow_smoothing = 0.36
+	rig.camera_size = 9.6
+	rig.lock_camera_scale = true
 
 	var camera := Camera3D.new()
 	camera.name = "Camera3D"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	camera.size = 5.4
+	camera.size = rig.camera_size
 	camera.near = 0.05
 	camera.far = 100.0
 	camera.current = true
@@ -2078,9 +2073,10 @@ func _update_auto_portal_test(delta: float) -> void:
 		var actual_blend: float = portal_node.blend_t if portal_node != null else -1.0
 		var state_ok := actual_state == _auto_portal_expected_state
 		var blend_ok := absf(actual_blend - _auto_portal_expected_blend) <= 0.05
-		if actual_room != _auto_portal_expected_room or actual_portal != _auto_portal_expected_portal or actual_shot != _auto_portal_expected_shot or not state_ok or not blend_ok:
+		var camera_settled_ok: bool = _director == null or (_director.camera_owner == "Shot" and not _director.camera_transition_active and _director.active_portal == null)
+		if actual_room != _auto_portal_expected_room or actual_portal != _auto_portal_expected_portal or actual_shot != _auto_portal_expected_shot or not state_ok or not blend_ok or not camera_settled_ok:
 			_auto_portal_failed = true
-			print("AUTO_PORTAL_TEST_FAIL mismatch index=", _auto_portal_index, " expected_room=", _auto_portal_expected_room, " actual_room=", actual_room, " expected_portal=", _auto_portal_expected_portal, " actual_portal=", actual_portal, " expected_shot=", _auto_portal_expected_shot, " actual_shot=", actual_shot, " expected_state=", _auto_portal_expected_state, " actual_state=", actual_state, " expected_blend=", _auto_portal_expected_blend, " actual_blend=", actual_blend)
+			print("AUTO_PORTAL_TEST_FAIL mismatch index=", _auto_portal_index, " expected_room=", _auto_portal_expected_room, " actual_room=", actual_room, " expected_portal=", _auto_portal_expected_portal, " actual_portal=", actual_portal, " expected_shot=", _auto_portal_expected_shot, " actual_shot=", actual_shot, " expected_state=", _auto_portal_expected_state, " actual_state=", actual_state, " expected_blend=", _auto_portal_expected_blend, " actual_blend=", actual_blend, " camera_owner=", _director.camera_owner if _director != null else "None", " camera_transition_active=", _director.camera_transition_active if _director != null else false, " active_portal=", _director.active_portal.portal_id if _director != null and _director.active_portal != null else &"")
 			get_tree().quit(1)
 			return
 		print("AUTO_PORTAL_CASE_PASS index=", _auto_portal_index, " room=", actual_room, " portal=", actual_portal, " shot=", actual_shot, " state=", actual_state, " blend=", actual_blend)
