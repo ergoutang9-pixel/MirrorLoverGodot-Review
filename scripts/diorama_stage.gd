@@ -503,7 +503,7 @@ func _build_rear_dorm_corridor() -> void:
 	room.cutaway_walls = [room.get_path_to(south_left), room.get_path_to(south_mid)]
 	room.transition_walls = [room.get_path_to(west)]
 	room.default_shot_id = &"Shot_RearCorridor"
-	_add_shot_profile(room, &"Shot_RearCorridor", 7.8, 0.65, Vector3(0.05, 0.0, -0.02), 16.0, 0.52, Vector2(0.68, 0.40), 1.40)
+	_add_shot_profile(room, &"Shot_RearCorridor", 7.8, 0.65, Vector3(0.04, 0.0, -0.02), 16.0, 0.12, Vector2(0.46, 0.32), 0.55)
 
 	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromEarRoom", Vector3(-8.60, 0.08, -1.12))
 	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromGarden", Vector3(0.15, 0.08, -0.35))
@@ -589,7 +589,7 @@ func _build_small_garden() -> void:
 	room.occlusion_fade_radius = 3.25
 	room.occlusion_fade_alpha = 0.22
 	room.default_shot_id = &"Shot_SmallGarden"
-	_add_shot_profile(room, &"Shot_SmallGarden", 11.0, 0.70, Vector3(0.22, 0.0, 0.32), 21.0, 0.42, Vector2(0.95, 0.72), 0.90)
+	_add_shot_profile(room, &"Shot_SmallGarden", 11.0, 0.70, Vector3(0.12, 0.0, 0.18), 21.0, 0.14, Vector2(0.58, 0.45), 0.55)
 
 	_add_marker(room, "SpawnPoints", "Spawn_Garden_FromCorridor", Vector3(0.45, 0.08, 1.25))
 	_add_marker(room, "SpawnPoints", "Spawn_Garden_FromCrossroad", Vector3(6.15, 0.08, 3.45))
