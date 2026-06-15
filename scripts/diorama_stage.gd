@@ -559,6 +559,9 @@ func _build_small_garden() -> void:
 	var east_n := _add_box(walls, wall_collision, "Garden_CrossroadGateWall_North", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 3.85), Vector3(7.25, LOW_WALL_HEIGHT * 0.5, 0.43), Color(0.56, 0.59, 0.55))
 	var east_s := _add_box(walls, wall_collision, "Garden_CrossroadGateWall_South", Vector3(WALL_THICKNESS, LOW_WALL_HEIGHT, 4.40), Vector3(7.25, LOW_WALL_HEIGHT * 0.5, 7.70), Color(0.56, 0.59, 0.55))
 	_add_hidden_collision(hidden_collision, "Garden_EastBoundaryCollision", Vector3(WALL_THICKNESS, 1.0, 0.95), Vector3(7.28, 0.50, 5.25))
+	_add_hidden_collision(hidden_collision, "Garden_SouthEdgeHiddenBoundary", Vector3(9.90, 1.15, WALL_THICKNESS), Vector3(2.35, 0.58, 10.05))
+	_add_hidden_collision(hidden_collision, "Garden_WestEdgeHiddenBoundary", Vector3(WALL_THICKNESS, 1.15, 8.90), Vector3(-2.68, 0.58, 5.50))
+	_add_hidden_collision(hidden_collision, "Garden_SouthWestCornerHiddenBoundary", Vector3(0.85, 1.15, 0.85), Vector3(-2.28, 0.58, 9.62))
 	_add_box(transition, null, "Garden_CorridorGateFrame", Vector3(1.92, 2.10, 0.16), Vector3(0.20, 1.05, 0.45), Color(0.54, 0.56, 0.52), false)
 	_add_box(transition, null, "Garden_CrossroadGateThreshold", Vector3(0.58, 0.08, 1.70), Vector3(6.62, 0.04, 3.45), Color(0.48, 0.50, 0.47), false)
 
@@ -1051,18 +1054,9 @@ func _add_debug_box(parent: Node3D, node_name: String, size: Vector3, pos: Vecto
 	parent.add_child(visual)
 
 
-func _add_adjacent_boxes(room: DioramaRoom, group_name: String, specs: Array) -> void:
-	var parent := room.get_node("VisibilityGroups/%s" % group_name) as Node3D
-	for spec in specs:
-		var visual := MeshInstance3D.new()
-		visual.name = String(spec["name"])
-		var mesh := BoxMesh.new()
-		mesh.size = spec["size"]
-		visual.mesh = mesh
-		visual.position = spec["pos"]
-		visual.material_override = _standard_material(spec["color"])
-		visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(visual)
+func _add_adjacent_boxes(_room: DioramaRoom, _group_name: String, _specs: Array) -> void:
+	# The current graybox reads better without detached preview fragments around the active room.
+	return
 
 
 func _add_cylinder(
