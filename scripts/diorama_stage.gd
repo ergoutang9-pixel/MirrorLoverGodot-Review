@@ -11,6 +11,7 @@ const CAMERA_ZONE_SCRIPT := preload("res://scripts/camera_zone_3d.gd")
 const DIALOGUE_ANCHOR_SCRIPT := preload("res://scripts/dialogue_anchor_3d.gd")
 const DIALOGUE_MANAGER_SCRIPT := preload("res://scripts/dialogue_manager.gd")
 const TRANSITION_OVERLAY_SCRIPT := preload("res://scripts/transition_overlay.gd")
+const DOOR_STATE_SCRIPT := preload("res://scripts/door_state_3d.gd")
 
 const FLOOR_THICKNESS := 0.16
 const WALL_THICKNESS := 0.24
@@ -54,6 +55,7 @@ var _portal_nodes: Array[Node] = []
 var _rooms_by_id: Dictionary = {}
 var _dialogue_anchors: Dictionary = {}
 var _furnace_sequence_running := false
+var _ear_room_door
 
 var _auto_right := false
 var _auto_right_elapsed := 0.0
@@ -77,6 +79,14 @@ var _auto_camera_controls_test := false
 var _auto_dialogue_test := false
 var _auto_transition_overlay_test := false
 var _auto_furnace_event_test := false
+var _auto_ear_room_corridor_continuity_test := false
+var _auto_garden_porch_continuity_test := false
+var _auto_cremation_hall_spatial_unit_test := false
+var _auto_portal_no_whole_room_visibility_switch_test := false
+var _auto_camera_state_across_threshold_test := false
+var _auto_single_active_camera_test := false
+var _auto_door_state_and_visibility_test := false
+var _auto_occlusion_rotation_regression_test := false
 var _auto_garden_return_video := false
 var _auto_wall_expansion_video := false
 var _auto_scale_review_video := false
@@ -150,6 +160,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_update_ear_room_door()
 	_update_automation(delta)
 	_reapply_hall_state_when_current()
 	_update_debug_ui()
@@ -468,6 +479,7 @@ func _build_ear_room() -> void:
 	var south_r := _add_box(transition, wall_collision, "EarRoom_DoorFrame_RightPier", Vector3(1.30, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(-7.45, ROOM_WALL_HEIGHT * 0.5, -2.65), Color(0.72, 0.73, 0.70))
 	_add_box(transition, null, "EarRoom_DoorLintel_ToCorridor", Vector3(1.08, 0.36, WALL_THICKNESS), Vector3(-8.60, 2.36, -2.65), Color(0.64, 0.65, 0.61), false)
 	_add_box(transition, floor_collision, "EarRoom_DoorThreshold_ToCorridor", Vector3(1.08, FLOOR_THICKNESS, 0.58), Vector3(-8.60, -0.08, -2.44), Color(0.49, 0.51, 0.48), false)
+	_ear_room_door = _build_ear_room_door(transition)
 
 	_add_box(props, prop_collision, "EarRoom_Bed", Vector3(2.02, 0.48, 0.92), Vector3(-9.35, 0.24, -5.76), Color(0.77, 0.76, 0.70))
 	_add_box(props, null, "EarRoom_BedPillow", Vector3(0.58, 0.18, 0.50), Vector3(-9.92, 0.58, -5.76), Color(0.83, 0.82, 0.77), false)
@@ -487,6 +499,7 @@ func _build_ear_room() -> void:
 	_add_transition(room, "EarRoom_ToCorridor", Vector3(-8.60, 0.08, -3.05), Vector3(-8.60, 0.08, -2.56), Vector3(-8.60, 0.08, -2.05))
 	_add_marker(room, "InteractionMarkers", "BedMarker", Vector3(-9.55, 0.08, -5.20))
 	_add_marker(room, "InteractionMarkers", "DeskMarker", Vector3(-7.20, 0.08, -5.03))
+	_add_marker(room, "InteractionMarkers", "EarRoomDoorMarker", Vector3(-8.60, 0.08, -2.86))
 	_add_adjacent_boxes(room, "NextAdjacent", [
 		{"name": "CorridorDoorPreviewFloor", "size": Vector3(1.25, 0.05, 1.05), "pos": Vector3(-8.60, 0.02, -2.02), "color": Color(0.50, 0.52, 0.49)},
 		{"name": "CorridorDoorPreviewWall", "size": Vector3(1.85, 1.0, 0.10), "pos": Vector3(-8.60, 0.50, -1.55), "color": Color(0.55, 0.57, 0.54)}
@@ -882,6 +895,44 @@ func _add_transition(room: DioramaRoom, transition_name: String, approach_pos: V
 	_marker_nodes.append(threshold)
 	_threshold_markers.append(threshold)
 	group.add_child(_make_trigger_area("EnteredTrigger", entered_pos, Vector3(1.20, 1.5, 1.20)))
+
+
+func _build_ear_room_door(parent: Node3D):
+	var door = DOOR_STATE_SCRIPT.new()
+	door.name = "EarRoom_Door_ToCorridor"
+	door.position = Vector3(-9.14, 0.0, -2.51)
+	door.closed_yaw_degrees = 0.0
+	door.open_yaw_degrees = -92.0
+	door.animation_duration = 0.36
+
+	var leaf := MeshInstance3D.new()
+	leaf.name = "EarRoom_DoorLeaf"
+	var leaf_mesh := BoxMesh.new()
+	leaf_mesh.size = Vector3(1.04, 2.08, 0.06)
+	leaf.mesh = leaf_mesh
+	leaf.position = Vector3(0.52, 1.04, 0.0)
+	leaf.material_override = _standard_material(Color(0.40, 0.36, 0.30))
+	door.add_child(leaf)
+
+	var collision_body := StaticBody3D.new()
+	collision_body.name = "EarRoom_DoorLeaf_CollisionBody"
+	collision_body.position = Vector3(0.52, 1.04, 0.0)
+	collision_body.collision_layer = 1
+	collision_body.collision_mask = 1
+	var collision_shape := CollisionShape3D.new()
+	collision_shape.name = "CollisionShape3D"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.04, 2.08, 0.08)
+	collision_shape.shape = shape
+	collision_body.add_child(collision_shape)
+	door.add_child(collision_body)
+
+	door.leaf_path = door.get_path_to(leaf)
+	door.collision_shape_path = door.get_path_to(collision_shape)
+	door.door_state = DOOR_STATE_SCRIPT.CLOSED
+	parent.add_child(door)
+	_add_debug_box(_collision_debug_root, "EarRoom_DoorLeaf_Collision_Debug", shape.size, Vector3(-8.62, 1.04, -2.51), Color(0.92, 0.28, 0.20, 0.24))
+	return door
 
 
 func _build_camera_zones() -> void:
@@ -1599,6 +1650,19 @@ func _reapply_hall_state_when_current() -> void:
 		return
 	if _manager.current_room.room_id == &"CremationHallInterior":
 		_set_hall_accident_state(_hall_after_accident)
+
+
+func _update_ear_room_door() -> void:
+	if _ear_room_door == null or _player == null:
+		return
+	var threshold := Vector3(-8.60, 0.08, -2.55)
+	var planar_player := Vector2(_player.global_position.x, _player.global_position.z)
+	var planar_threshold := Vector2(threshold.x, threshold.z)
+	var distance := planar_player.distance_to(planar_threshold)
+	if distance <= 1.55 and _ear_room_door.has_method("open"):
+		_ear_room_door.open(false)
+	elif distance >= 3.20 and _ear_room_door.has_method("close"):
+		_ear_room_door.close(false)
 
 
 func _set_player_position(pos: Vector3) -> void:

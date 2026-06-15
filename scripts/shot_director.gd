@@ -8,6 +8,7 @@ signal presentation_changed(room_id: StringName, shot_id: StringName, visibility
 @export var camera_rig: DioramaCameraRig
 @export var player: Node3D
 @export var transition_overlay: Node
+@export var continuous_spatial_units := true
 
 var active_room: DioramaRoom
 var active_shot_id: StringName = &""
@@ -532,18 +533,18 @@ func _apply_visibility_lights(current: DioramaRoom, secondary: DioramaRoom, seco
 		if room == current:
 			room.set_light_ratio(1.0, 0.12)
 		elif room == secondary and secondary_state == "NextPreview":
-			room.set_light_ratio(0.22, 0.12)
+			room.set_light_ratio(0.42 if continuous_spatial_units else 0.22, 0.12)
 		elif room == secondary and secondary_state == "PreviousTrace":
-			room.set_light_ratio(0.12, 0.12)
+			room.set_light_ratio(0.34 if continuous_spatial_units else 0.12, 0.12)
 		else:
-			room.set_light_ratio(0.02, 0.12)
+			room.set_light_ratio(0.18 if continuous_spatial_units else 0.02, 0.12)
 
 
 func _set_room_visibility(room: DioramaRoom, state: String) -> void:
 	room.set_meta(&"visibility_state", state)
 
 	if room.visuals != null:
-		room.visuals.visible = state == "Current"
+		room.visuals.visible = true if continuous_spatial_units else state == "Current"
 
 	if room.visibility_groups != null:
 		room.visibility_groups.visible = false
@@ -555,7 +556,10 @@ func _set_room_visibility(room: DioramaRoom, state: String) -> void:
 	for extra_name in ["Shared", "BeforeState", "AfterState"]:
 		var extra_node := room.get_node_or_null(extra_name) as Node3D
 		if extra_node != null:
-			extra_node.visible = state == "Current"
+			if extra_name == "Shared":
+				extra_node.visible = true if continuous_spatial_units else state == "Current"
+			elif not continuous_spatial_units:
+				extra_node.visible = state == "Current"
 
 
 func _set_path_list_visible(room: DioramaRoom, paths: Array[NodePath], visible: bool) -> void:
