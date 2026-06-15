@@ -1651,7 +1651,7 @@ func _play_opening_fade() -> void:
 
 
 func _any_automation_requested() -> bool:
-	return _auto_right or _auto_route or _auto_route_test or _auto_test or _auto_portal_test or _auto_corridor_garden_test or _auto_tree_occlusion_test or _auto_wall_visibility_test or _auto_wall_expansion_state_test or _auto_collision_regression_test or _auto_scale_clearance_test or _auto_door_clearance_test or _auto_interaction_clearance_test or _auto_camera_controls_test or _auto_dialogue_test or _auto_transition_overlay_test or _auto_furnace_event_test
+	return _auto_right or _auto_route or _auto_route_test or _auto_test or _auto_portal_test or _auto_corridor_garden_test or _auto_tree_occlusion_test or _auto_wall_visibility_test or _auto_wall_expansion_state_test or _auto_collision_regression_test or _auto_scale_clearance_test or _auto_door_clearance_test or _auto_interaction_clearance_test or _auto_camera_controls_test or _auto_dialogue_test or _auto_transition_overlay_test or _auto_furnace_event_test or _auto_ear_room_corridor_continuity_test or _auto_garden_porch_continuity_test or _auto_cremation_hall_spatial_unit_test or _auto_portal_no_whole_room_visibility_switch_test or _auto_camera_state_across_threshold_test or _auto_single_active_camera_test or _auto_door_state_and_visibility_test or _auto_occlusion_rotation_regression_test
 
 
 func _set_hall_accident_state(after_accident: bool) -> void:
@@ -1744,6 +1744,14 @@ func _read_automation_env() -> void:
 	_auto_dialogue_test = OS.get_environment("MIRROR_LOVER_DIALOGUE_TEST") == "1"
 	_auto_transition_overlay_test = OS.get_environment("MIRROR_LOVER_TRANSITION_OVERLAY_TEST") == "1"
 	_auto_furnace_event_test = OS.get_environment("MIRROR_LOVER_FURNACE_EVENT_TEST") == "1"
+	_auto_ear_room_corridor_continuity_test = OS.get_environment("MIRROR_LOVER_EAR_ROOM_CORRIDOR_CONTINUITY_TEST") == "1"
+	_auto_garden_porch_continuity_test = OS.get_environment("MIRROR_LOVER_GARDEN_PORCH_CONTINUITY_TEST") == "1"
+	_auto_cremation_hall_spatial_unit_test = OS.get_environment("MIRROR_LOVER_CREMATION_HALL_SPATIAL_UNIT_TEST") == "1"
+	_auto_portal_no_whole_room_visibility_switch_test = OS.get_environment("MIRROR_LOVER_PORTAL_NO_WHOLE_ROOM_VISIBILITY_SWITCH_TEST") == "1"
+	_auto_camera_state_across_threshold_test = OS.get_environment("MIRROR_LOVER_CAMERA_STATE_ACROSS_THRESHOLD_TEST") == "1"
+	_auto_single_active_camera_test = OS.get_environment("MIRROR_LOVER_SINGLE_ACTIVE_CAMERA_TEST") == "1"
+	_auto_door_state_and_visibility_test = OS.get_environment("MIRROR_LOVER_DOOR_STATE_AND_VISIBILITY_TEST") == "1"
+	_auto_occlusion_rotation_regression_test = OS.get_environment("MIRROR_LOVER_OCCLUSION_ROTATION_REGRESSION_TEST") == "1"
 	_auto_garden_return_video = OS.get_environment("MIRROR_LOVER_GARDEN_RETURN_VIDEO") == "1"
 	_auto_wall_expansion_video = OS.get_environment("MIRROR_LOVER_WALL_EXPANSION_VIDEO") == "1"
 	_auto_scale_review_video = OS.get_environment("MIRROR_LOVER_SCALE_REVIEW_VIDEO") == "1"
@@ -2017,6 +2025,30 @@ func _start_automation() -> void:
 	if _auto_furnace_event_test:
 		call_deferred("_run_furnace_event_test")
 
+	if _auto_ear_room_corridor_continuity_test:
+		call_deferred("_run_ear_room_corridor_continuity_test")
+
+	if _auto_garden_porch_continuity_test:
+		call_deferred("_run_garden_porch_continuity_test")
+
+	if _auto_cremation_hall_spatial_unit_test:
+		call_deferred("_run_cremation_hall_spatial_unit_test")
+
+	if _auto_portal_no_whole_room_visibility_switch_test:
+		call_deferred("_run_portal_no_whole_room_visibility_switch_test")
+
+	if _auto_camera_state_across_threshold_test:
+		call_deferred("_run_camera_state_across_threshold_test")
+
+	if _auto_single_active_camera_test:
+		call_deferred("_run_single_active_camera_test")
+
+	if _auto_door_state_and_visibility_test:
+		call_deferred("_run_door_state_and_visibility_test")
+
+	if _auto_occlusion_rotation_regression_test:
+		call_deferred("_run_occlusion_rotation_regression_test")
+
 	if _capture_name != "":
 		_setup_capture(_capture_name)
 
@@ -2209,6 +2241,202 @@ func _run_furnace_event_test() -> void:
 	_expect(failures, _dialogue_manager != null and not _dialogue_manager.active, "furnace event left dialogue active")
 	_expect(failures, _player != null and _player.input_enabled, "furnace event did not restore player input")
 	_finish_static_test("furnace_event_test", failures)
+
+
+func _run_ear_room_corridor_continuity_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"EarRoom")
+	await get_tree().process_frame
+	var ear := _room_by_id(&"EarRoom")
+	var corridor := _room_by_id(&"RearDormCorridor")
+	_expect(failures, ear != null and corridor != null, "missing ear room or rear corridor")
+	if ear != null and corridor != null:
+		_expect(failures, ear.spatial_unit_id == corridor.spatial_unit_id, "ear room and corridor must share spatial unit A")
+		_expect(failures, _room_visuals_visible(ear), "ear room visuals hidden")
+		_expect(failures, _room_visuals_visible(corridor), "rear corridor visuals hidden behind door")
+	var exit_marker := _find_marker(&"EarRoom", "Exit_EarRoom_ToCorridor")
+	var corridor_return := _find_marker(&"RearDormCorridor", "Exit_Corridor_ToEarRoom")
+	_expect(failures, exit_marker != null and corridor_return != null, "missing ear/corridor continuity markers")
+	if exit_marker != null and corridor_return != null:
+		_expect(failures, exit_marker.global_position.distance_to(corridor_return.global_position) <= 0.55, "ear room and corridor doorway coordinates are not continuous")
+	if _ear_room_door != null and _ear_room_door.has_method("open"):
+		_ear_room_door.open(true)
+		_expect(failures, bool(_ear_room_door.call("is_open")), "ear room door did not open")
+		_expect(failures, _room_visuals_visible(corridor), "corridor disappeared when ear room door opened")
+	_finish_static_test("ear_room_corridor_continuity_test", failures)
+
+
+func _run_garden_porch_continuity_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"SmallGarden")
+	await get_tree().process_frame
+	var garden := _room_by_id(&"SmallGarden")
+	var crossroad := _room_by_id(&"Crossroad")
+	var entrance := _room_by_id(&"CremationHallEntrance")
+	_expect(failures, garden != null and crossroad != null and entrance != null, "missing garden/crossroad/porch rooms")
+	if garden != null and crossroad != null and entrance != null:
+		_expect(failures, garden.spatial_unit_id == crossroad.spatial_unit_id and crossroad.spatial_unit_id == entrance.spatial_unit_id, "garden, crossroad, and porch must share spatial unit B")
+		_expect(failures, _room_visuals_visible(garden), "garden visuals hidden")
+		_expect(failures, _room_visuals_visible(crossroad), "crossroad visuals hidden")
+		_expect(failures, _room_visuals_visible(entrance), "porch visuals hidden")
+	var garden_exit := _find_marker(&"SmallGarden", "Exit_Garden_ToCrossroad")
+	var crossroad_spawn := _find_marker(&"Crossroad", "Spawn_Crossroad_FromGarden")
+	var crossroad_exit := _find_marker(&"Crossroad", "Exit_Crossroad_ToCremationEntrance")
+	var entrance_spawn := _find_marker(&"CremationHallEntrance", "Spawn_CremationEntrance_FromCrossroad")
+	_expect(failures, garden_exit != null and crossroad_spawn != null, "missing garden/crossroad markers")
+	_expect(failures, crossroad_exit != null and entrance_spawn != null, "missing crossroad/porch markers")
+	if garden_exit != null and crossroad_spawn != null:
+		_expect(failures, garden_exit.global_position.distance_to(crossroad_spawn.global_position) <= 0.85, "garden to crossroad path is not continuous")
+	if crossroad_exit != null and entrance_spawn != null:
+		_expect(failures, crossroad_exit.global_position.distance_to(entrance_spawn.global_position) <= 0.95, "crossroad to porch path is not continuous")
+	_expect(failures, _node3d_exists("Crossroad_GardenToPorch_ContinuousPaving"), "missing continuous paving through crossroad")
+	_expect(failures, _node3d_exists("CremationEntrance_CrossroadPavingOverlap"), "missing porch paving overlap")
+	_finish_static_test("garden_porch_continuity_test", failures)
+
+
+func _run_cremation_hall_spatial_unit_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"CremationHallEntrance")
+	await get_tree().process_frame
+	var entrance := _room_by_id(&"CremationHallEntrance")
+	var hall := _room_by_id(&"CremationHallInterior")
+	_expect(failures, entrance != null and hall != null, "missing entrance or hall room")
+	if entrance != null and hall != null:
+		_expect(failures, _room_visuals_visible(entrance), "entrance visuals hidden")
+		_expect(failures, _room_visuals_visible(hall), "hall visuals hidden from entrance")
+	var entrance_exit := _find_marker(&"CremationHallEntrance", "Exit_CremationEntrance_ToHall")
+	var hall_spawn := _find_marker(&"CremationHallInterior", "Spawn_Hall_FromEntrance")
+	_expect(failures, entrance_exit != null and hall_spawn != null, "missing entrance/hall markers")
+	if entrance_exit != null and hall_spawn != null:
+		_expect(failures, entrance_exit.global_position.distance_to(hall_spawn.global_position) <= 0.85, "entrance and hall coordinates are not continuous")
+	for node_name in ["CremationHall_EntryBufferFloor", "CremationHall_SideWorkBandFloor", "CremationHall_WristbandRegister", "CremationHall_MortuaryTable", "CremationHall_FurnaceBody", "CremationHall_WorkTable", "CremationHall_ControlEquipment"]:
+		_expect(failures, _node3d_exists(node_name), "missing hall spatial unit node %s" % node_name)
+	_expect(failures, _find_marker(&"CremationHallInterior", "WristbandRegisterMarker") != null, "missing wristband/register interaction marker")
+	_finish_static_test("cremation_hall_spatial_unit_test", failures)
+
+
+func _run_portal_no_whole_room_visibility_switch_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_expect(failures, _director != null and bool(_director.get("continuous_spatial_units")), "continuous spatial unit mode is not enabled")
+	for room_node in _rooms_root.get_children():
+		var room := room_node as DioramaRoom
+		if room == null:
+			continue
+		_force_active_room(room.room_id)
+		await get_tree().process_frame
+		for candidate_node in _rooms_root.get_children():
+			var candidate := candidate_node as DioramaRoom
+			if candidate != null:
+				_expect(failures, _room_visuals_visible(candidate), "%s visuals were hidden when %s became current" % [candidate.name, room.name])
+	_finish_static_test("portal_no_whole_room_visibility_switch_test", failures)
+
+
+func _run_camera_state_across_threshold_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"EarRoom")
+	_set_player_position(Vector3(-8.60, 0.08, -3.05))
+	if _camera_rig == null:
+		_finish_static_test("camera_state_across_threshold_test", ["missing camera rig"])
+		return
+	_camera_rig.rotate_yaw(14.0)
+	_camera_rig.zoom_by(-0.80)
+	_camera_rig.add_pan(Vector3(1.30, 0.0, 0.55))
+	await get_tree().create_timer(0.20).timeout
+	var yaw_before := _camera_rig.target_yaw_degrees
+	var zoom_before := _camera_rig.target_camera_size
+	var pan_before := _camera_rig.pan_offset
+	_force_active_room(&"RearDormCorridor")
+	_set_player_position(Vector3(-8.60, 0.08, -1.15))
+	await get_tree().create_timer(0.30).timeout
+	_expect(failures, absf(_camera_rig.target_yaw_degrees - yaw_before) <= 0.15, "camera yaw reset across threshold")
+	_expect(failures, absf(_camera_rig.target_camera_size - zoom_before) <= 0.15, "camera zoom reset across threshold")
+	_expect(failures, _camera_rig.pan_offset.distance_to(pan_before) <= 0.10, "camera pan reset across threshold")
+	_finish_static_test("camera_state_across_threshold_test", failures)
+
+
+func _run_single_active_camera_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	var total := _count_cameras(self)
+	var active := _count_current_cameras(self)
+	_expect(failures, total == 1, "expected exactly one Camera3D, found %d" % total)
+	_expect(failures, active == 1, "expected exactly one current Camera3D, found %d" % active)
+	_finish_static_test("single_active_camera_test", failures)
+
+
+func _run_door_state_and_visibility_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_expect(failures, _ear_room_door != null, "missing ear room door state node")
+	if _ear_room_door != null:
+		var collision_shape := _ear_room_door.find_child("CollisionShape3D", true, false) as CollisionShape3D
+		_ear_room_door.close(true)
+		_expect(failures, bool(_ear_room_door.call("is_closed")), "door did not enter closed state")
+		_expect(failures, collision_shape != null and not collision_shape.disabled, "closed door collision is not enabled")
+		_ear_room_door.open(true)
+		_expect(failures, bool(_ear_room_door.call("is_open")), "door did not enter open state")
+		_expect(failures, collision_shape != null and collision_shape.disabled, "open door collision is still enabled")
+		_expect(failures, _room_visuals_visible(_room_by_id(&"EarRoom")), "ear room hidden during door state test")
+		_expect(failures, _room_visuals_visible(_room_by_id(&"RearDormCorridor")), "corridor hidden during door state test")
+		_ear_room_door.lock()
+		_expect(failures, _ear_room_door.get("door_state") == DOOR_STATE_SCRIPT.LOCKED, "door did not enter locked state")
+		_ear_room_door.unlock(true)
+	_finish_static_test("door_state_and_visibility_test", failures)
+
+
+func _run_occlusion_rotation_regression_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"SmallGarden")
+	var garden := _room_by_id(&"SmallGarden")
+	_expect(failures, garden != null, "missing garden room")
+	for yaw in [18.0, 42.0, 82.0]:
+		if _camera_rig != null:
+			_camera_rig.target_yaw_degrees = yaw
+			_camera_rig.yaw_degrees = yaw
+		if _director != null:
+			_director.set_active_room(&"SmallGarden", true)
+		await get_tree().process_frame
+		_expect(failures, _current_cutaway_walls_hidden(), "garden cutaway walls not hidden after yaw %.1f" % yaw)
+		if garden != null:
+			_expect_path_visibility(failures, garden, garden.main_walls, true, "garden main wall hidden after yaw %.1f" % yaw)
+			_expect_path_visibility(failures, garden, garden.transition_walls, true, "garden transition wall hidden after yaw %.1f" % yaw)
+	var near_canopy := find_child("Garden_StarfruitTree_NearCanopy", true, false) as Node3D
+	var low_branches := find_child("Garden_StarfruitTree_LowBranches", true, false) as Node3D
+	_expect(failures, near_canopy != null and near_canopy.is_in_group(&"camera_occluder"), "near canopy missing camera_occluder group")
+	_expect(failures, low_branches != null and low_branches.is_in_group(&"camera_occluder"), "low branches missing camera_occluder group")
+	_finish_static_test("occlusion_rotation_regression_test", failures)
+
+
+func _room_visuals_visible(room: DioramaRoom) -> bool:
+	return room != null and room.visuals != null and room.visuals.visible
+
+
+func _node3d_exists(node_name: String) -> bool:
+	return find_child(node_name, true, false) is Node3D
+
+
+func _count_cameras(root: Node) -> int:
+	var count := 0
+	if root is Camera3D:
+		count += 1
+	for child in root.get_children():
+		count += _count_cameras(child)
+	return count
+
+
+func _count_current_cameras(root: Node) -> int:
+	var count := 0
+	if root is Camera3D and (root as Camera3D).current:
+		count += 1
+	for child in root.get_children():
+		count += _count_current_cameras(child)
+	return count
 
 
 func _expect(failures: Array[String], condition: bool, message: String) -> void:
