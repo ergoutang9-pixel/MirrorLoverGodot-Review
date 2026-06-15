@@ -7,6 +7,10 @@ const ROOM_MANAGER_SCRIPT := preload("res://scripts/diorama_room_manager.gd")
 const DIRECTOR_SCRIPT := preload("res://scripts/shot_director.gd")
 const PORTAL_SCRIPT := preload("res://scripts/room_portal_3d.gd")
 const SHOT_SCRIPT := preload("res://scripts/camera_shot_profile.gd")
+const CAMERA_ZONE_SCRIPT := preload("res://scripts/camera_zone_3d.gd")
+const DIALOGUE_ANCHOR_SCRIPT := preload("res://scripts/dialogue_anchor_3d.gd")
+const DIALOGUE_MANAGER_SCRIPT := preload("res://scripts/dialogue_manager.gd")
+const TRANSITION_OVERLAY_SCRIPT := preload("res://scripts/transition_overlay.gd")
 
 const FLOOR_THICKNESS := 0.16
 const WALL_THICKNESS := 0.24
@@ -25,6 +29,10 @@ var _player: DioramaPlayer
 var _camera_rig: DioramaCameraRig
 var _manager: DioramaRoomManager
 var _director
+var _dialogue_manager
+var _transition_overlay
+var _camera_zones_root: Node3D
+var _dialogue_anchors_root: Node3D
 var _debug_label: Label
 var _collision_debug_root: Node3D
 var _boundary_debug_root: Node3D
@@ -44,6 +52,8 @@ var _marker_nodes: Array[Marker3D] = []
 var _threshold_markers: Array[Marker3D] = []
 var _portal_nodes: Array[Node] = []
 var _rooms_by_id: Dictionary = {}
+var _dialogue_anchors: Dictionary = {}
+var _furnace_sequence_running := false
 
 var _auto_right := false
 var _auto_right_elapsed := 0.0
@@ -63,6 +73,10 @@ var _auto_collision_regression_test := false
 var _auto_scale_clearance_test := false
 var _auto_door_clearance_test := false
 var _auto_interaction_clearance_test := false
+var _auto_camera_controls_test := false
+var _auto_dialogue_test := false
+var _auto_transition_overlay_test := false
+var _auto_furnace_event_test := false
 var _auto_garden_return_video := false
 var _auto_wall_expansion_video := false
 var _auto_scale_review_video := false
@@ -148,6 +162,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
 
+	if key_event.keycode == KEY_E:
+		_try_interaction()
+		get_viewport().set_input_as_handled()
+		return
+
 	match key_event.keycode:
 		KEY_F5:
 			_show_boundaries = not _show_boundaries
@@ -213,6 +232,14 @@ func _build_stage() -> void:
 	_portals_root.name = "Portals"
 	add_child(_portals_root)
 
+	_camera_zones_root = Node3D.new()
+	_camera_zones_root.name = "CameraZones"
+	add_child(_camera_zones_root)
+
+	_dialogue_anchors_root = Node3D.new()
+	_dialogue_anchors_root.name = "DialogueAnchors"
+	add_child(_dialogue_anchors_root)
+
 	_build_ear_room()
 	_build_rear_dorm_corridor()
 	_build_small_garden()
@@ -220,6 +247,8 @@ func _build_stage() -> void:
 	_build_cremation_hall_entrance()
 	_build_cremation_hall_interior()
 	_build_portals()
+	_build_camera_zones()
+	_build_dialogue_anchors()
 	_build_shot_debug_visuals()
 	_build_scale_debug_visuals()
 
@@ -239,16 +268,28 @@ func _build_stage() -> void:
 	_manager.use_internal_camera_updates = false
 	add_child(_manager)
 
+	_transition_overlay = TRANSITION_OVERLAY_SCRIPT.new()
+	_transition_overlay.name = "TransitionOverlay"
+	add_child(_transition_overlay)
+
 	_director = DIRECTOR_SCRIPT.new()
 	_director.name = "ShotDirector"
 	_director.rooms_root = _rooms_root
 	_director.room_manager = _manager
 	_director.camera_rig = _camera_rig
 	_director.player = _player
+	_director.transition_overlay = _transition_overlay
 	add_child(_director)
+
+	_dialogue_manager = DIALOGUE_MANAGER_SCRIPT.new()
+	_dialogue_manager.name = "DialogueManager"
+	_dialogue_manager.shot_director = _director
+	add_child(_dialogue_manager)
 
 	_debug_label = _make_debug_ui()
 	_set_hall_accident_state(false)
+	if not _any_automation_requested():
+		call_deferred("_play_opening_fade")
 
 
 func _make_world_environment() -> WorldEnvironment:
@@ -843,6 +884,58 @@ func _add_transition(room: DioramaRoom, transition_name: String, approach_pos: V
 	group.add_child(_make_trigger_area("EnteredTrigger", entered_pos, Vector3(1.20, 1.5, 1.20)))
 
 
+func _build_camera_zones() -> void:
+	if _camera_zones_root == null:
+		return
+	_add_camera_zone(&"EarRoom", Vector3(-8.60, 0.0, -4.75), 8.8, 6.2, 11.0, 20.0, 64.0)
+	_add_camera_zone(&"RearDormCorridor", Vector3(-4.60, 0.0, -1.00), 9.2, 6.8, 12.6, 16.0, 78.0)
+	_add_camera_zone(&"SmallGarden", Vector3(2.35, 0.0, 4.20), 10.2, 7.2, 14.4, 4.0, 92.0)
+	_add_camera_zone(&"Crossroad", Vector3(8.05, 0.0, 3.45), 9.8, 7.0, 13.4, 12.0, 82.0)
+	_add_camera_zone(&"CremationHallEntrance", Vector3(10.25, 0.0, 3.05), 9.8, 7.0, 13.4, 12.0, 82.0)
+	_add_camera_zone(&"CremationHallInterior", Vector3(16.55, 0.0, 3.45), 11.2, 7.8, 15.2, 10.0, 74.0)
+
+
+func _add_camera_zone(zone_id: StringName, preferred_focus: Vector3, preferred_zoom: float, min_zoom: float, max_zoom: float, yaw_min: float, yaw_max: float) -> void:
+	var zone = CAMERA_ZONE_SCRIPT.new()
+	zone.name = "%s_CameraZone" % String(zone_id)
+	zone.zone_id = zone_id
+	zone.preferred_focus = preferred_focus
+	zone.preferred_zoom = preferred_zoom
+	zone.min_zoom = min_zoom
+	zone.max_zoom = max_zoom
+	zone.yaw_min = yaw_min
+	zone.yaw_max = yaw_max
+	zone.pan_soft_limit = 3.5
+	zone.pan_hard_limit = 5.6
+	_camera_zones_root.add_child(zone)
+
+
+func _build_dialogue_anchors() -> void:
+	if _dialogue_anchors_root == null:
+		return
+	_add_dialogue_anchor(&"XiaoWu_Corridor", Vector3(-5.15, 0.10, -1.00), 42.0, 7.8, 16.8)
+	_add_dialogue_anchor(&"LaoZhang_Hall", Vector3(14.95, 0.10, 3.05), 38.0, 10.2, 20.0)
+	_add_dialogue_anchor(&"FurnaceDoor_Voice", Vector3(17.25, 0.14, 1.22), 34.0, 8.2, 18.2)
+	_add_dialogue_anchor(&"FurnaceAccident_After", Vector3(16.20, 0.14, 4.45), 34.0, 9.4, 19.0)
+
+
+func _add_dialogue_anchor(anchor_id: StringName, pos: Vector3, yaw: float, zoom: float, camera_distance: float) -> Node3D:
+	var anchor = DIALOGUE_ANCHOR_SCRIPT.new()
+	anchor.name = String(anchor_id)
+	anchor.anchor_id = anchor_id
+	anchor.position = pos
+	anchor.yaw = yaw
+	anchor.zoom = zoom
+	anchor.camera_distance = camera_distance
+	_dialogue_anchors_root.add_child(anchor)
+	_dialogue_anchors[String(anchor_id)] = anchor
+	return anchor
+
+
+func _dialogue_anchor(anchor_id: StringName) -> Node3D:
+	return _dialogue_anchors.get(String(anchor_id), null) as Node3D
+
+
 func _build_portals() -> void:
 	_add_portal("Portal_EarRoom_Corridor", &"EarRoom", &"RearDormCorridor", &"Shot_EarRoom", &"Shot_RearCorridor", Vector3(-8.60, 1.10, -2.45), Vector3(0.0, 0.0, 1.0), Vector3(1.18, 2.20, 2.20))
 	_add_portal("Portal_Corridor_Garden", &"RearDormCorridor", &"SmallGarden", &"Shot_RearCorridor", &"Shot_SmallGarden", Vector3(0.16, 1.10, 0.50), Vector3(0.0, 0.0, 1.0), Vector3(1.95, 2.20, 2.50))
@@ -1315,6 +1408,181 @@ func _nearest_threshold_name(pos: Vector3) -> String:
 	return best_name
 
 
+func _try_interaction() -> void:
+	if _dialogue_manager != null and _dialogue_manager.active:
+		return
+	if _furnace_sequence_running:
+		return
+	var marker := _nearest_interaction_marker(1.55)
+	if marker == null:
+		if _dialogue_manager != null:
+			_dialogue_manager.show_ambient_bark("这里暂时没有需要处理的东西。", 1.6)
+		return
+	match marker.name:
+		"DutyBoardMarker", "LedgerMarker":
+			_start_xiao_wu_dialogue()
+		"BodyTableMarker":
+			_start_lao_zhang_dialogue()
+		"FurnaceMarker", "Trigger_FurnaceAccident":
+			_start_furnace_sequence()
+		"CarambolaTreeMarker":
+			_dialogue_manager.show_ambient_bark("杨桃树在雨里晃了一下。", 2.2)
+		"LockedOfficeMarker":
+			_dialogue_manager.show_ambient_bark("门锁着，里面没有灯。", 2.0)
+		"BenchMarker":
+			_dialogue_manager.show_ambient_bark("长椅潮得不能坐。", 1.8)
+		_:
+			_dialogue_manager.show_ambient_bark("李谦平停了一下，又继续往前。", 1.8)
+
+
+func _nearest_interaction_marker(max_distance: float) -> Marker3D:
+	if _player == null or _manager == null or _manager.current_room == null:
+		return null
+	var markers := _manager.current_room.get_node_or_null("InteractionMarkers") as Node3D
+	if markers == null:
+		return null
+	var best: Marker3D = null
+	var best_distance := max_distance * max_distance
+	for child in markers.get_children():
+		var marker := child as Marker3D
+		if marker == null:
+			continue
+		var distance := marker.global_position.distance_squared_to(_player.global_position)
+		if distance <= best_distance:
+			best_distance = distance
+			best = marker
+	return best
+
+
+func _start_xiao_wu_dialogue() -> void:
+	if _dialogue_manager == null:
+		return
+	_look_at_planar(_player, Vector3(-6.40, 0.08, -0.70))
+	_look_at_planar(_find_node3d("CorridorNPC"), _player.global_position)
+	_dialogue_manager.begin_dialogue(
+		&"dialogue_xiao_wu",
+		[
+			{"speaker": "小吴", "text": "你醒了？雨一夜没停，交班簿我先放这儿。", "expression": "tired"},
+			{"speaker": "李谦平", "text": "焚化厅那边已经开始了吗？"},
+			{
+				"speaker": "小吴",
+				"text": "老张在里面等你。你过去前，最好先看一眼走廊留言。",
+				"choices": [
+					{"id": "ask_shift", "text": "问交班情况"},
+					{"id": "end", "text": "先去焚化厅"}
+				]
+			},
+			{"speaker": "小吴", "text": "别拖太久，今天的雨声让人心里不踏实。"}
+		],
+		_dialogue_anchor(&"XiaoWu_Corridor"),
+		false,
+		true
+	)
+
+
+func _start_lao_zhang_dialogue() -> void:
+	if _dialogue_manager == null:
+		return
+	_look_at_planar(_player, Vector3(13.15, 0.08, 2.20))
+	_look_at_planar(_find_node3d("CremationHall_LaoZhangNPC"), _player.global_position)
+	_dialogue_manager.begin_dialogue(
+		&"dialogue_lao_zhang",
+		[
+			{"speaker": "老张", "text": "站那儿就行，别靠炉门太近。"},
+			{"speaker": "李谦平", "text": "这具是今天第一具？"},
+			{
+				"speaker": "老张",
+				"text": "嗯。流程照旧，先核腕牌，再看炉温。",
+				"choices": [
+					{"id": "ask_temperature", "text": "看炉温表"},
+					{"id": "ask_body", "text": "确认停尸台"}
+				]
+			},
+			{"speaker": "老张", "text": "你听我的口令，别让雨声把注意力带跑。"}
+		],
+		_dialogue_anchor(&"LaoZhang_Hall"),
+		false,
+		true
+	)
+
+
+func _start_furnace_sequence() -> void:
+	if _furnace_sequence_running:
+		return
+	_furnace_sequence_running = true
+	call_deferred("_run_furnace_sequence")
+
+
+func _run_furnace_sequence() -> void:
+	if _director == null or _dialogue_manager == null:
+		_furnace_sequence_running = false
+		return
+	_set_hall_accident_state(false)
+	_director.enter_event(_dialogue_anchor(&"FurnaceDoor_Voice"), true, 1.0)
+	await get_tree().create_timer(0.62).timeout
+	_dialogue_manager.begin_invisible_voice(
+		&"furnace_voice",
+		[
+			{"text": "杨桃。", "speed": 18.0, "hold": 0.92},
+			{"text": "带杨桃回家。", "speed": 16.0, "hold": 0.95}
+		],
+		_dialogue_anchor(&"FurnaceDoor_Voice"),
+		true,
+		false
+	)
+	await _dialogue_manager.dialogue_finished
+	await get_tree().create_timer(0.22).timeout
+	if _camera_rig != null:
+		_camera_rig.shake(0.10, 0.26)
+	if _transition_overlay != null:
+		await _transition_overlay.fade_to_black(0.08)
+	_set_hall_accident_state(true)
+	if _camera_rig != null:
+		_camera_rig.move_to_focus(Vector3(16.20, 0.14, 4.45), 34.0, 9.4, 19.0, 0.42)
+	if _transition_overlay != null:
+		await _transition_overlay.fade_from_black(0.16)
+	if _dialogue_manager != null:
+		_dialogue_manager.show_ambient_bark("一声闷响后，雨从屋顶缝里落了下来。", 2.6)
+	await get_tree().create_timer(1.4).timeout
+	_director.restore_after_event(0.75)
+	await get_tree().create_timer(0.82).timeout
+	_furnace_sequence_running = false
+
+
+func _look_at_planar(node: Node3D, target: Vector3) -> void:
+	if node == null:
+		return
+	var delta := target - node.global_position
+	delta.y = 0.0
+	if delta.length_squared() <= 0.001:
+		return
+	node.rotation.y = atan2(delta.x, delta.z)
+
+
+func _find_node3d(node_name: String) -> Node3D:
+	return find_child(node_name, true, false) as Node3D
+
+
+func _play_opening_fade() -> void:
+	if _transition_overlay == null:
+		return
+	if _player != null:
+		_player.set_input_enabled(false)
+	if _camera_rig != null:
+		_camera_rig.set_manual_input_enabled(false)
+	_transition_overlay.cancel_and_restore(true)
+	await get_tree().create_timer(0.18).timeout
+	await _transition_overlay.fade_from_black(0.62)
+	if _player != null:
+		_player.set_input_enabled(true)
+	if _camera_rig != null:
+		_camera_rig.set_manual_input_enabled(true)
+
+
+func _any_automation_requested() -> bool:
+	return _auto_right or _auto_route or _auto_route_test or _auto_test or _auto_portal_test or _auto_corridor_garden_test or _auto_tree_occlusion_test or _auto_wall_visibility_test or _auto_wall_expansion_state_test or _auto_collision_regression_test or _auto_scale_clearance_test or _auto_door_clearance_test or _auto_interaction_clearance_test or _auto_camera_controls_test or _auto_dialogue_test or _auto_transition_overlay_test or _auto_furnace_event_test
+
+
 func _set_hall_accident_state(after_accident: bool) -> void:
 	_hall_after_accident = after_accident
 	if _hall_before_state != null:
@@ -1388,6 +1656,10 @@ func _read_automation_env() -> void:
 	_auto_scale_clearance_test = OS.get_environment("MIRROR_LOVER_SCALE_CLEARANCE_TEST") == "1"
 	_auto_door_clearance_test = OS.get_environment("MIRROR_LOVER_DOOR_CLEARANCE_TEST") == "1"
 	_auto_interaction_clearance_test = OS.get_environment("MIRROR_LOVER_INTERACTION_CLEARANCE_TEST") == "1"
+	_auto_camera_controls_test = OS.get_environment("MIRROR_LOVER_CAMERA_CONTROLS_TEST") == "1"
+	_auto_dialogue_test = OS.get_environment("MIRROR_LOVER_DIALOGUE_TEST") == "1"
+	_auto_transition_overlay_test = OS.get_environment("MIRROR_LOVER_TRANSITION_OVERLAY_TEST") == "1"
+	_auto_furnace_event_test = OS.get_environment("MIRROR_LOVER_FURNACE_EVENT_TEST") == "1"
 	_auto_garden_return_video = OS.get_environment("MIRROR_LOVER_GARDEN_RETURN_VIDEO") == "1"
 	_auto_wall_expansion_video = OS.get_environment("MIRROR_LOVER_WALL_EXPANSION_VIDEO") == "1"
 	_auto_scale_review_video = OS.get_environment("MIRROR_LOVER_SCALE_REVIEW_VIDEO") == "1"
@@ -1649,6 +1921,18 @@ func _start_automation() -> void:
 	if _auto_interaction_clearance_test:
 		call_deferred("_run_interaction_clearance_test")
 
+	if _auto_camera_controls_test:
+		call_deferred("_run_camera_controls_test")
+
+	if _auto_dialogue_test:
+		call_deferred("_run_dialogue_test")
+
+	if _auto_transition_overlay_test:
+		call_deferred("_run_transition_overlay_test")
+
+	if _auto_furnace_event_test:
+		call_deferred("_run_furnace_event_test")
+
 	if _capture_name != "":
 		_setup_capture(_capture_name)
 
@@ -1746,6 +2030,101 @@ func _run_wall_expansion_state_test() -> void:
 	var approach_portal = _portal_by_id(&"Portal_Crossroad_CremationEntrance")
 	_expect(failures, approach_portal != null and approach_portal.shot_a_id == approach_portal.shot_b_id, "Crossroad/Entrance portal must keep the same shot")
 	_finish_static_test("wall_expansion_state_test", failures)
+
+
+func _run_camera_controls_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_expect(failures, _camera_rig != null and _camera_rig.camera != null, "missing camera rig or Camera3D")
+	if _camera_rig == null:
+		_finish_static_test("camera_controls_test", failures)
+		return
+	var original = _camera_rig.capture_state()
+	_camera_rig.rotate_yaw(16.0)
+	_camera_rig.zoom_by(-1.2)
+	_camera_rig.add_pan(Vector3(2.4, 0.0, 1.2))
+	await get_tree().create_timer(0.35).timeout
+	_expect(failures, absf(_camera_rig.target_yaw_degrees - (original.yaw + 16.0)) <= 0.15, "yaw rotation target not applied")
+	_expect(failures, _camera_rig.target_camera_size < original.zoom, "zoom target did not move closer")
+	_expect(failures, _camera_rig.pan_offset.length() > 1.0, "manual pan offset not applied")
+	_expect(failures, _camera_rig.pan_offset.length() <= _camera_rig.pan_hard_limit + 0.01, "pan exceeded hard limit")
+	_camera_rig.recenter(0.20)
+	await get_tree().create_timer(0.35).timeout
+	_expect(failures, _camera_rig.pan_offset.length() <= 0.08, "recenter did not clear pan")
+	_camera_rig.restore_state(original, 0.25)
+	await get_tree().create_timer(0.35).timeout
+	_expect(failures, absf(_camera_rig.target_yaw_degrees - original.yaw) <= 0.15, "camera state yaw did not restore")
+	_expect(failures, absf(_camera_rig.target_camera_size - original.zoom) <= 0.15, "camera state zoom did not restore")
+	_finish_static_test("camera_controls_test", failures)
+
+
+func _run_dialogue_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"RearDormCorridor")
+	_set_player_position(Vector3(-1.15, 0.08, -1.36))
+	_start_xiao_wu_dialogue()
+	await get_tree().create_timer(0.35).timeout
+	_expect(failures, _dialogue_manager != null and _dialogue_manager.active, "formal dialogue did not become active")
+	_expect(failures, _director != null and _director.presentation_mode == "Dialogue", "director did not enter dialogue mode")
+	_expect(failures, _player != null and not _player.input_enabled, "player input was not locked during dialogue")
+	if _dialogue_manager != null:
+		_dialogue_manager.finish_dialogue()
+	await get_tree().create_timer(0.85).timeout
+	_expect(failures, _dialogue_manager != null and not _dialogue_manager.active, "formal dialogue did not finish")
+	_expect(failures, _player != null and _player.input_enabled, "player input was not restored after dialogue")
+	_force_active_room(&"CremationHallInterior")
+	_set_player_position(Vector3(17.10, 0.08, 2.70))
+	if _dialogue_manager != null:
+		_dialogue_manager.begin_invisible_voice(
+			&"test_voice",
+			[{"text": "杨桃。", "speed": 80.0, "hold": 0.15}],
+			_dialogue_anchor(&"FurnaceDoor_Voice"),
+			false,
+			true
+		)
+	await get_tree().create_timer(0.20).timeout
+	_expect(failures, _dialogue_manager != null and _dialogue_manager.active, "invisible voice dialogue did not become active")
+	if _dialogue_manager != null:
+		_expect(failures, not _dialogue_manager._avatar.visible, "invisible voice should hide portrait")
+		_expect(failures, not _dialogue_manager._name_label.visible, "invisible voice should hide speaker name")
+		_dialogue_manager.finish_dialogue()
+	await get_tree().create_timer(0.75).timeout
+	_finish_static_test("dialogue_test", failures)
+
+
+func _run_transition_overlay_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_expect(failures, _transition_overlay != null, "missing TransitionOverlay")
+	if _transition_overlay == null:
+		_finish_static_test("transition_overlay_test", failures)
+		return
+	await _transition_overlay.fade_to_black(0.05)
+	_expect(failures, _transition_overlay.is_black(), "fade_to_black did not reach black")
+	await _transition_overlay.fade_from_black(0.05)
+	_expect(failures, _transition_overlay.alpha() <= 0.04, "fade_from_black did not clear overlay")
+	await _transition_overlay.dip_to_black(0.04, 0.02, 0.05)
+	_expect(failures, _transition_overlay.alpha() <= 0.04, "dip_to_black did not restore clear overlay")
+	_finish_static_test("transition_overlay_test", failures)
+
+
+func _run_furnace_event_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"CremationHallInterior")
+	_set_player_position(Vector3(17.10, 0.08, 2.70))
+	_start_furnace_sequence()
+	var elapsed := 0.0
+	while _furnace_sequence_running and elapsed < 9.0:
+		await get_tree().create_timer(0.1).timeout
+		elapsed += 0.1
+	_expect(failures, not _furnace_sequence_running, "furnace event did not finish")
+	_expect(failures, _hall_after_accident, "furnace event did not switch to accident state")
+	_expect(failures, _transition_overlay != null and _transition_overlay.alpha() <= 0.05, "furnace event left black overlay visible")
+	_expect(failures, _dialogue_manager != null and not _dialogue_manager.active, "furnace event left dialogue active")
+	_expect(failures, _player != null and _player.input_enabled, "furnace event did not restore player input")
+	_finish_static_test("furnace_event_test", failures)
 
 
 func _expect(failures: Array[String], condition: bool, message: String) -> void:

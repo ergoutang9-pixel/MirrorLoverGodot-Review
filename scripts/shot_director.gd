@@ -7,11 +7,13 @@ signal presentation_changed(room_id: StringName, shot_id: StringName, visibility
 @export var room_manager: DioramaRoomManager
 @export var camera_rig: DioramaCameraRig
 @export var player: Node3D
+@export var transition_overlay: Node
 
 var active_room: DioramaRoom
 var active_shot_id: StringName = &""
 var active_portal
 var overview_enabled := false
+var presentation_mode := "Exploration"
 var current_visibility_state := "Hidden"
 var camera_owner := "Shot"
 var movement_direction := "Idle"
@@ -43,6 +45,10 @@ var _active_portal_origin_side := -1
 var _active_portal_owner_side := -1
 var _pending_commit_room: DioramaRoom
 var _last_presentation_key := ""
+var _saved_exploration_state
+var _input_locked := false
+var _unlock_after_restore := false
+var _unlock_timer := 0.0
 
 
 func _ready() -> void:
@@ -52,6 +58,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_refresh_portal_continuous_state()
 	_advance_camera_transition(delta)
+	_update_input_unlock(delta)
 	_update_camera_owner()
 	_update_movement_debug()
 	_update_occlusion_fade(delta)
@@ -103,6 +110,7 @@ func set_active_room(room_id: StringName, immediate := false) -> void:
 func apply_camera_profile(room: DioramaRoom, immediate := false) -> void:
 	if camera_rig == null or player == null:
 		return
+	_apply_camera_zone(room)
 	camera_rig.clear_portal_blend(room, immediate)
 	camera_rig.follow_player(player, immediate)
 
@@ -156,6 +164,79 @@ func apply_overview_profile() -> void:
 	current_visibility_state = "Overview"
 	camera_owner = "Overview"
 	_update_current_room_count()
+
+
+func enter_dialogue(anchor: Node3D) -> void:
+	if camera_rig == null:
+		return
+	if presentation_mode == "Exploration":
+		_saved_exploration_state = camera_rig.capture_state()
+	presentation_mode = "Dialogue"
+	camera_owner = "Dialogue"
+	_lock_exploration_input(true)
+	if anchor != null:
+		camera_rig.move_to_focus(anchor.global_position, anchor.yaw, anchor.zoom, anchor.camera_distance, 0.62)
+
+
+func exit_dialogue() -> void:
+	if camera_rig != null and _saved_exploration_state != null:
+		camera_rig.restore_state(_saved_exploration_state, 0.62)
+		_schedule_unlock(0.64)
+	else:
+		_lock_exploration_input(false)
+	presentation_mode = "Exploration"
+	camera_owner = "Shot"
+
+
+func keep_dialogue_camera_for_event() -> void:
+	presentation_mode = "Event"
+	camera_owner = "Event"
+	_lock_exploration_input(true)
+
+
+func enter_event(anchor: Node3D, save_state := true, duration := 0.75) -> void:
+	if camera_rig == null:
+		return
+	if save_state:
+		_saved_exploration_state = camera_rig.capture_state()
+	presentation_mode = "Event"
+	camera_owner = "Event"
+	_lock_exploration_input(true)
+	if anchor != null:
+		camera_rig.move_to_focus(anchor.global_position, anchor.yaw, anchor.zoom, anchor.camera_distance, duration)
+
+
+func restore_after_event(duration := 0.75) -> void:
+	if camera_rig != null and _saved_exploration_state != null:
+		camera_rig.restore_state(_saved_exploration_state, duration)
+		_schedule_unlock(duration + 0.02)
+	else:
+		_lock_exploration_input(false)
+	presentation_mode = "Exploration"
+	camera_owner = "Shot"
+
+
+func keep_event_camera_and_unlock() -> void:
+	presentation_mode = "Exploration"
+	camera_owner = "Shot"
+	_lock_exploration_input(false)
+	if camera_rig != null:
+		camera_rig.set_manual_input_enabled(true)
+
+
+func flash_black(duration := 0.08) -> void:
+	if transition_overlay != null:
+		transition_overlay.flash_black(duration)
+
+
+func fade_from_black(duration := 0.35) -> void:
+	if transition_overlay != null:
+		transition_overlay.fade_from_black(duration)
+
+
+func fade_to_black(duration := 0.25) -> void:
+	if transition_overlay != null:
+		transition_overlay.fade_to_black(duration)
 
 
 func current_room_id() -> StringName:
@@ -397,6 +478,43 @@ func _apply_single_current_presentation(room: DioramaRoom) -> void:
 	_update_current_room_count()
 
 
+func _apply_camera_zone(room: DioramaRoom) -> void:
+	if camera_rig == null or room == null:
+		return
+	var yaw_range := _yaw_range_for_room(room.room_id)
+	var preferred_zoom := room.get_camera_size()
+	var min_zoom := maxf(preferred_zoom - 3.0, 5.8)
+	var max_zoom := minf(preferred_zoom + 3.8, 14.8)
+	if room.room_id == &"SmallGarden" or room.room_id == &"CremationHallInterior":
+		max_zoom = 15.2
+	camera_rig.set_zone_settings(
+		room.room_id,
+		min_zoom,
+		max_zoom,
+		yaw_range.x,
+		yaw_range.y,
+		3.5,
+		5.6,
+		preferred_zoom,
+		false
+	)
+
+
+func _yaw_range_for_room(room_id: StringName) -> Vector2:
+	match room_id:
+		&"EarRoom":
+			return Vector2(20.0, 64.0)
+		&"RearDormCorridor":
+			return Vector2(16.0, 78.0)
+		&"SmallGarden":
+			return Vector2(4.0, 92.0)
+		&"Crossroad", &"CremationHallEntrance":
+			return Vector2(12.0, 82.0)
+		&"CremationHallInterior":
+			return Vector2(10.0, 74.0)
+	return Vector2(-18.0, 98.0)
+
+
 func _apply_cutaway_for_owner(owner: DioramaRoom) -> void:
 	for candidate in _rooms:
 		_set_path_list_visible(candidate, candidate.main_walls, true)
@@ -459,12 +577,38 @@ func _update_current_room_count() -> void:
 
 
 func _update_camera_owner() -> void:
-	if overview_enabled:
+	if presentation_mode == "Dialogue":
+		camera_owner = "Dialogue"
+	elif presentation_mode == "Event":
+		camera_owner = "Event"
+	elif overview_enabled:
 		camera_owner = "Overview"
 	elif active_portal != null or camera_transition_active:
 		camera_owner = "Portal"
 	else:
 		camera_owner = "Shot"
+
+
+func _lock_exploration_input(locked: bool) -> void:
+	_input_locked = locked
+	if player != null and player.has_method("set_input_enabled"):
+		player.set_input_enabled(not locked)
+	if camera_rig != null:
+		camera_rig.set_manual_input_enabled(not locked)
+
+
+func _schedule_unlock(duration: float) -> void:
+	_unlock_after_restore = true
+	_unlock_timer = maxf(duration, 0.0)
+
+
+func _update_input_unlock(delta: float) -> void:
+	if not _unlock_after_restore:
+		return
+	_unlock_timer -= delta
+	if _unlock_timer <= 0.0:
+		_unlock_after_restore = false
+		_lock_exploration_input(false)
 
 
 func _update_movement_debug() -> void:

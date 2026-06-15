@@ -1,0 +1,24 @@
+Baseline: d12044c Sync company camera garden updates
+Branch: feature/prologue-presentation-v4
+
+Passed:
+- camera_controls_test
+- dialogue_test
+- transition_overlay_test
+- furnace_event_test
+- portal_round_trip_test
+- corridor_garden_return_test
+- full_route_test
+- tree_occlusion_test
+- wall_visibility_test
+- wall_expansion_state_test
+- collision_regression_test
+- scale_clearance_test
+- door_clearance_test
+- interaction_clearance_test
+
+Godot:
+- Godot Engine v4.6.3 stable
+
+Deliverable:
+- Git branch only. No ZIP, videos, screenshots, or old project copy.

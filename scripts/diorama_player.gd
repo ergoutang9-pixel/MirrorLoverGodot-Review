@@ -7,6 +7,7 @@ extends CharacterBody3D
 
 var forced_input_active := false
 var forced_move_direction := Vector3.ZERO
+var input_enabled := true
 
 
 func _ready() -> void:
@@ -25,6 +26,13 @@ func set_forced_move_direction(direction: Vector3) -> void:
 func clear_forced_move_direction() -> void:
 	forced_input_active = false
 	forced_move_direction = Vector3.ZERO
+
+
+func set_input_enabled(enabled: bool) -> void:
+	input_enabled = enabled
+	if not input_enabled:
+		velocity.x = 0.0
+		velocity.z = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -51,6 +59,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _read_keyboard_input() -> Vector3:
+	if not input_enabled:
+		return Vector3.ZERO
 	var input := Vector3.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		input.x -= 1.0
