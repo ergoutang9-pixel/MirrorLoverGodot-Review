@@ -3,7 +3,10 @@
   "stats": {
     "self": { "label": "清醒", "value": 4, "min": 0, "max": 6 },
     "taint": { "label": "侵入", "value": 0, "min": 0, "max": 6 },
-    "yangtao": { "label": "杨桃疑点", "value": 0, "min": 0, "max": 6 }
+    "yangtao": { "label": "杨桃疑点", "value": 0, "min": 0, "max": 6 },
+    "furnace": { "label": "守炉", "value": 3, "min": 0, "max": 6 },
+    "records": { "label": "记录", "value": 2, "min": 0, "max": 6 },
+    "rain": { "label": "听雨", "value": 1, "min": 0, "max": 6 }
   },
   "areas": [
     { "id": "bed", "name": "床铺", "map": "room", "kind": "room", "x": 548, "y": 310, "w": 264, "h": 158, "scene": "room_bed", "approach": [505, 420], "scene_rules": [
@@ -181,8 +184,8 @@
       "body": [
         "大雨停下以后，浮城没有沉，也没有走。",
         "它只是湿着，胀着，像一艘忘了靠岸的船。",
-        "后来人们知道，雨不只会打湿衣服。",
-        "它会把一个人身上的事，冲到另一个人身上。"
+        "后来人们学会出门看天，回家看日记。",
+        "没有人把这叫迷信。"
       ]
     },
     "opening_crowd": {
@@ -194,8 +197,8 @@
       "skip_to": "explore_room",
       "body": [
         "水路通向每一种人。",
-        "做买卖的，逃命的，传教的，赌钱的，倒卖记忆的。",
-        "他们都在这里过夜，也都怕第二天醒来时，自己少了一块。"
+        "做买卖的，逃命的，传教的，赌钱的，替死人收尾的。",
+        "他们都在这里过夜，也都尽量不在雨里停太久。"
       ]
     },
     "opening_crematorium": {
@@ -208,7 +211,7 @@
       "body": [
         "城边有间国办焚化所。",
         "死人送来，登记，交班，进炉。",
-        "烧尸体不离奇。在浮城，活人才更难认。"
+        "这不是怪事。怪事通常藏在规矩照常运转的时候。"
       ]
     },
     "opening_wake": {
@@ -222,8 +225,8 @@
         "李谦平醒来时，先看门闩。",
         "门从里面锁着。雨衣挂在门后，是干的。",
         "床边的盆接着屋顶漏水。老人说，过了梁缝的水不算雨。",
-        "然后他看见自己的右袖。湿的。",
-        "墙上写满了：杨桃。"
+        "日记本摊在床边，最后一行写着：夜班，守炉。",
+        "墙皮潮得发胀。有几道暗红色的笔画藏在裂缝里，不像裂缝。"
       ]
     },
     "opening_shift_call": {
@@ -261,35 +264,35 @@
           "title": "李谦平",
           "avatar": "李",
           "body": [
-            "我没有立刻答。墙上全是“杨桃”。"
+            "我没有立刻答。墙上有几笔红色，被潮气泡得像旧伤。"
           ]
         },
         {
           "title": "李谦平",
           "avatar": "李",
           "body": [
-            "字迹一笔一划都熟，偏偏不像我这双烧炉子的手能写出来的。"
+            "我看不清那是字，还是墙皮自己裂出来的样子。"
           ]
         },
         {
           "title": "老张",
           "avatar": "张",
           "body": [
-            "“别装死。今晚换你守炉。”"
+            "“别装死。替我一炉。”"
           ]
         },
         {
           "title": "老张",
           "avatar": "张",
           "body": [
-            "“外头送来具女尸，单子湿了，字糊得跟鱼鳞似的。你接班，按规矩烧。”"
+            "“单子在炉房。你先出来，按规矩接。”"
           ]
         },
         {
           "title": "李谦平",
           "avatar": "李",
           "body": [
-            "我问他：“我昨夜是不是淋了雨？”"
+            "我问他：“现在？”"
           ]
         },
         {
@@ -303,7 +306,7 @@
           "title": "老张",
           "avatar": "张",
           "body": [
-            "老张说：“别看墙。先出来签交班簿。”"
+            "老张说：“现在。签完交班簿，这炉就是你的。”"
           ]
         }
       ],
@@ -411,7 +414,7 @@
         "有人说：“别让欧阳看见。”"
       ],
       "choices": [
-        { "text": "站稳，继续往树下走", "close": true, "bubble": "这不是惩罚。更像有人把一截记忆塞进你身上。" }
+        { "text": "站稳，继续往树下走", "close": true, "bubble": "那一下停在后脑，像一根没拔干净的细刺。" }
       ]
     },
     "garden_no_raincoat_from_junction": {
@@ -610,14 +613,40 @@
       "mode": "event",
       "title": "墙上的字",
       "body": [
-        "墙皮被潮气泡得发胀。那些字不是印上去的，是一笔一笔写上去的。",
-        "杨桃。杨桃。杨桃。",
-        "有的墨迹很旧，像早就渗进墙里；有的却新得发亮，像昨夜刚被人用湿手指抹开。",
-        "李谦平不记得自己写过，也不记得这个名字该让他想起谁。"
+        "墙皮被潮气泡得发胀。暗红色的笔画藏在裂缝里，离远了像霉，走近了才像字。",
+        "李谦平辨了很久，只辨出两个字：杨桃。",
+        "笔画有的旧，像早就渗进墙里；有的颜色新一点，像昨夜刚被湿手指抹开。",
+        "他不记得自己写过。也不确定自己是不是应该记得。"
       ],
       "choices": [
+        { "text": "[听雨] 分辨这些笔画是从哪里湿出来的", "check": { "stat": "rain", "difficulty": 5 }, "success": "room_yangtao_wall_rain_success", "failure": "room_yangtao_wall_rain_failure", "flags": { "checked_yangtao_wall": true }, "success_effects": { "yangtao": 1 }, "failure_effects": { "taint": 1 } },
         { "text": "摸一下最新的那一笔", "close": true, "effects": { "taint": 1 }, "flags": { "checked_yangtao_wall": true }, "bubble": "指尖没有墨，只有墙灰和潮气。" },
         { "text": "退开，先看日记", "close": true, "effects": { "self": 1 }, "flags": { "checked_yangtao_wall": true } }
+      ]
+    },
+    "room_yangtao_wall_rain_success": {
+      "mode": "event",
+      "title": "听雨 / 墙上的字",
+      "body": [
+        "不是新写上去的。",
+        "至少不全是。",
+        "有些笔画像被水从墙里泡出来，先从旧灰下面泛红，再慢慢连成字。",
+        "这不像留言，更像一处旧东西在潮气里醒过来。"
+      ],
+      "choices": [
+        { "text": "记住：墙里的字不是今晚才有", "close": true, "flags": { "yangtao_wall_old_trace": true }, "bubble": "杨桃不一定是昨夜写下的。" }
+      ]
+    },
+    "room_yangtao_wall_rain_failure": {
+      "mode": "event",
+      "title": "听雨 / 墙上的字",
+      "body": [
+        "墙太潮了，霉斑、旧墨和裂缝混在一起。",
+        "李谦平越想分辨，越觉得每一道红痕都能接成不同的字。",
+        "最后只剩那两个字最清楚：杨桃。"
+      ],
+      "choices": [
+        { "text": "别再看墙", "close": true, "flags": { "yangtao_wall_uncertain": true }, "bubble": "越看越像它自己在写。" }
       ]
     },
     "room_mirror": {
@@ -650,9 +679,9 @@
       "title": "日记本",
       "body": [
         "日记本受潮发皱。字是李谦平自己的，横平竖直，比他这个人稳当。",
-        "傍晚那页写着：原本轮老张。老张说今晚有约会，求我替他守二号炉。我点头了吗？字写着：点了。",
-        "下面还有一行：外地女尸，记录不全。炉房钥匙在烟盒下，雨衣挂门边，走廊交班簿要签。别问太多。",
-        "浮城人写日记，不是为了日子，是为了第二天醒来还能活回自己。"
+        "傍晚那页只写了几件死板的事：二号炉，夜班，交接。炉房钥匙在烟盒下，雨衣挂门边，走廊交班簿要签。",
+        "下面有一行被炉灰蹭花：老张来叫。别漏签。",
+        "浮城人写日记，不是为了文学。是怕醒来以后，连规矩都要别人替自己想。"
       ],
       "choices": [
         { "text": "把今晚夜班记在脑子里", "close": true, "effects": { "self": 1 }, "flags": { "checked_diary": true } },
@@ -1516,9 +1545,35 @@
         "纸面上有一处按痕，像曾经写过什么，又被很快擦掉。"
       ],
       "choices": [
+        { "text": "[记录] 核对腕牌、编号和登记纸", "check": { "stat": "records", "difficulty": 5 }, "success": "corpse_tag_records_success", "failure": "corpse_tag_records_failure", "flags": { "checked_body_tag": true }, "success_effects": { "self": 1 }, "failure_effects": { "taint": 1 } },
         { "text": "记住编号", "close": true, "effects": { "self": 1 }, "flags": { "checked_body_tag": true } },
         { "text": "用指腹摸那处按痕", "close": true, "effects": { "taint": 1 }, "flags": { "felt_erased_name": true }, "bubble": "像一个字的骨头。" },
         { "text": "回到停尸台", "next": "mortuary_table" }
+      ]
+    },
+    "corpse_tag_records_success": {
+      "mode": "event",
+      "title": "记录 / 腕牌",
+      "body": [
+        "腕牌编号和登记纸编号能对上，但不是本所常用的手写牌。",
+        "外运站的编号压在角落里，像是临时补上的。",
+        "姓名栏不是单纯空白。纸纤维被水泡开以后，又被人用指甲刮过一遍。",
+        "这份记录不能证明她是谁，只能证明有人急着让她进入流程。"
+      ],
+      "choices": [
+        { "text": "记住：记录能对上，名字对不上", "close": true, "flags": { "body_record_mismatch": true }, "bubble": "流程完整，身份缺席。" }
+      ]
+    },
+    "corpse_tag_records_failure": {
+      "mode": "event",
+      "title": "记录 / 腕牌",
+      "body": [
+        "编号、日期、转运章都被潮气泡得发软。",
+        "李谦平知道它们应该能对上，可这些字现在像浮在纸面上，轻轻一碰就会散。",
+        "他只能确认一件事：这具尸体已经被流程收下了。"
+      ],
+      "choices": [
+        { "text": "先按编号处理", "close": true, "flags": { "body_record_uncertain": true }, "bubble": "看不清，不等于可以不烧。" }
       ]
     },
     "corpse_talk": {
@@ -1583,9 +1638,36 @@
         "炉身侧面的风门手柄露在热气里。"
       ],
       "choices": [
+        { "text": "[守炉] 判断这炉现在能不能进尸", "check": { "stat": "furnace", "difficulty": 6 }, "success": "furnace_heat_read_success", "failure": "furnace_heat_read_failure", "flags": { "checked_furnace_heat": true }, "success_effects": { "self": 1 }, "failure_effects": { "taint": 1 } },
         { "text": "转去检查进气风门", "close": true, "flags": { "checked_furnace_heat": true }, "bubble": "指针偏高。先处理风门，不能推尸。" },
-        { "text": "叫住老张：你留下的是过热炉", "next": "furnace_heat_confront_zhang", "hidden_if": "furnace_worker_left", "flags": { "checked_furnace_heat": true } },
         { "text": "暂时不碰炉子", "close": true, "flags": { "checked_furnace_heat": true } }
+      ]
+    },
+    "furnace_heat_read_success": {
+      "mode": "event",
+      "title": "守炉 / 炉温表",
+      "body": [
+        "老张嘴里说火虚，表针却贴着红格不肯回落。",
+        "不是火虚，是风门开得太久，炉膛里憋着一口热。",
+        "现在推尸，火会先扑白布，再扑出来。",
+        "这不是大事故的证据，但足够写进交班。"
+      ],
+      "choices": [
+        { "text": "叫住老张：你留下的是过热炉", "next": "furnace_heat_confront_zhang", "hidden_if": "furnace_worker_left", "flags": { "recognized_overheat": true } },
+        { "text": "先去收进气风门", "close": true, "flags": { "recognized_overheat": true }, "bubble": "风门手柄就在炉身侧面。" }
+      ]
+    },
+    "furnace_heat_read_failure": {
+      "mode": "event",
+      "title": "守炉 / 炉温表",
+      "body": [
+        "表针确实不稳。",
+        "可雨天的炉子本来就会这样，水汽、冷风、旧棚顶，哪一样都能让指针发疯。",
+        "李谦平没法确定老张是不是留了烂摊子，只知道这炉不能再拖太久。"
+      ],
+      "choices": [
+        { "text": "按流程先看风门", "close": true, "flags": { "uncertain_furnace_heat": true }, "bubble": "不知道原因，也得处理。" },
+        { "text": "不再耽误，回炉门", "close": true, "flags": { "uncertain_furnace_heat": true } }
       ]
     },
     "furnace_heat_confront_zhang": {
@@ -1963,11 +2045,11 @@
       "title": "小吴",
       "body": [
         "小吴抱着搪瓷盆从水房那边过来，见李谦平出了门，停了一下。",
-        "“醒了？老张在炉房等你，说今晚想跟你换班。”",
+        "“醒了？老张在炉房等你，说今晚让你替一炉。”",
         "他往耳房里听了一耳朵：“你屋顶又漏了？盆响得走廊都听见了。”"
       ],
       "choices": [
-        { "text": "“他怎么不自己来叫我？”", "next": "dorm_worker_zhang_date", "flags": { "learned_zhang_lied": true } },
+        { "text": "“他急什么？”", "next": "dorm_worker_zhang_date", "flags": { "heard_zhang_errand_hint": true } },
         { "text": "“漏着，没塌。”", "next": "dorm_worker_home" }
       ]
     },
@@ -1979,7 +2061,7 @@
         "“白天我给你找块油毡。今晚别修了，老张那边催得挺急。”"
       ],
       "choices": [
-        { "text": "“他怎么不自己来叫我？”", "next": "dorm_worker_zhang_date", "flags": { "learned_zhang_lied": true } }
+        { "text": "“他急什么？”", "next": "dorm_worker_zhang_date", "flags": { "heard_zhang_errand_hint": true } }
       ]
     },
     "dorm_worker_swap": {
@@ -2008,8 +2090,8 @@
       "title": "小吴",
       "body": [
         "小吴往宿舍楼那边看了一眼，声音放低了。",
-        "“他说是去见对象。可我刚从水房过来，看见他回宿舍了，拖鞋都换上了。”",
-        "“你就当我没说。换不换班，是你跟他的事。”"
+        "“他换了衬衫，伞也拿了，像是真要出门。”",
+        "“不过老张这人，出门和躲事都一个样。你就当我没说。”"
       ],
       "choices": []
     },
@@ -2031,7 +2113,7 @@
       "body": [
         "欧阳站在廊下，记录夹外面套着一层塑料袋。",
         "他见李谦平过来，开口就问：“老张跟你说换班了？”",
-        "“你要接，就先在交班簿上签字。炉温没落稳，别急着推尸。”"
+        "“你要接，就按顺序来。签簿，看表，看台子。别让白班回来替你补手续。”"
       ],
       "choices": [
         { "text": "“今晚那具尸体什么情况？”", "next": "ouyang_body", "flags": { "asked_body": true } }
@@ -2068,8 +2150,9 @@
       "exit_flags": { "ouyang_left": true },
       "title": "欧阳",
       "body": [
-        "“外地送来的。姓名不详，联系人也空着。”",
-        "欧阳低头看了眼记录夹：“先按流程烧。缺的材料，明天白班再补。”"
+        "欧阳低头看了眼记录夹。",
+        "“转运单在炉房。你先照编号收。要是纸页泡坏了，明天白班会补复写联。”",
+        "他说得像这只是雨夜里常有的小麻烦。"
       ],
       "choices": []
     },
@@ -2078,7 +2161,7 @@
       "title": "欧阳办公室",
       "body": [
         "欧阳已经回了自己的办公室，账本摊在桌上。",
-        "他没抬头：“还没去守炉？从岔路下去，别绕到追悼厅那边。今晚那具外地女尸记录不全，烧完再补。”"
+        "他没抬头：“还没去守炉？从岔路下去，别绕到追悼厅那边。单子和腕牌都在台边，照编号收。”"
       ],
       "choices": [
         { "text": "离开", "close": true }
@@ -2129,7 +2212,7 @@
       "body": [
         "老张先看李谦平的手，又看他衣袋。",
         "“交班簿呢？签了吗？”",
-        "“没签就进炉房，出了事算谁的？你别看我急着走，这个字可不能少。”",
+        "“没签就进炉房，出了事算谁的？你别看我急，这个字可不能少。”",
         "他嘴上催你，脚却已经朝门口偏了半步。"
       ],
       "choices": [
@@ -2144,7 +2227,7 @@
       "body": [
         "“那你先去签。”",
         "老张压低声音，“别怪我多嘴。签了字，今晚这炉才从我手上过到你手上。”",
-        "“这具外地女尸登记不全，联系人空白。越是这种，越不能少手续。”"
+        "“今晚就一炉。你签了，我把表和单子交清楚。”"
       ],
       "choices": [
         { "text": "“尸体和炉子，有什么还没交代？”", "next": "furnace_worker_unsigned_work_topics" },
@@ -2170,8 +2253,8 @@
       "title": "老张",
       "body": [
         "老张咬了咬后槽牙。",
-        "“外地来的，没人认。你要问，就问停尸台上的牌子。”",
-        "“别问我。我今晚只想把班交出去。”"
+        "“转运车送来的。你要问，就问停尸台上的牌子。”",
+        "“别问我名字。炉房认牌子，不认故事。”"
       ],
       "choices": [
         { "text": "离开", "close": true, "effects": { "taint": 1 } }
@@ -2184,8 +2267,8 @@
       "title": "老张",
       "body": [
         "老张咬了咬后槽牙。",
-        "“外地来的，没人认。你要问，就问停尸台上的牌子。”",
-        "“别问我。我今晚只想把班交出去。”"
+        "“转运车送来的。你要问，就问停尸台上的牌子。”",
+        "“别问我名字。炉房认牌子，不认故事。”"
       ],
       "choices": []
     },
@@ -2303,7 +2386,7 @@
       "body": [
         "老张已经把交接话说完了，整个人只剩下想走。",
         "“签也签了，炉温表、停尸台、风门，你按顺序看。”",
-        "“雨天别信声音，尤其别信里面传出来的。”"
+        "“雨天别犯懒。该看的一样都别省。”"
       ],
       "choices": [
         { "text": "让他走", "close": true, "flags": { "furnace_worker_left": true } },
@@ -2354,7 +2437,7 @@
       "title": "老张",
       "body": [
         "“外地送来的，登记没填齐。人都拉到这儿了，总不能一直放着。”",
-        "老张避开停尸台：“你按单子烧，剩下的让办公室明天补。”"
+        "老张避开停尸台：“牌子和单子都在台边。你按流程收，剩下的办公室明天补。”"
       ],
       "choices": []
     },
@@ -2403,7 +2486,7 @@
       "body": [
         "旁白：焚化炉占着房间左侧，像一只开着口的黑铁柜。停尸台在右边，排水沟横在脚下。",
         "焚化炉外壳被火烤得发暗。铁皮棚顶积着雨，水珠偶尔砸在炉壳上，激出一小团白气。",
-        "炉门还关着。今晚那具外地女尸还在停尸台上，没有上轨。",
+        "炉门还关着。今晚那具尸体还在停尸台上，没有上轨。",
         "李谦平可以直接碰炉子，但真正要开始之前，总得先看尸体、看炉温，再把推车推过来。"
       ],
       "choices": [
@@ -2528,7 +2611,7 @@
       ],
       "choices": [
         { "text": "“你听见炉里说话了吗？”", "next": "furnace_worker_after_voice", "effects": { "taint": 1 } },
-        { "text": "问他为什么没去约会", "next": "furnace_worker_no_date_after_accident", "flags": { "caught_zhang_no_date": true } },
+        { "text": "问他为什么从宿舍楼那边跑回来", "next": "furnace_worker_no_date_after_accident", "flags": { "caught_zhang_no_date": true } },
         { "text": "离开", "close": true }
       ]
     },
@@ -2548,11 +2631,11 @@
       "title": "老张",
       "body": [
         "老张被问得一愣，嘴角抽了一下。",
-        "“谁跟你说我约会去了？”",
-        "他把湿外套往身上一拽，不再看你：“我就是不想守这具尸体。你要写，就写我换班。别写别的。”"
+        "“谁跟你说我出去了？”",
+        "他把湿外套往身上一拽，不再看你：“我就是不想守这一炉。你要写，就写我换班。别写别的。”"
       ],
       "choices": [
-        { "text": "记住：老张其实没去约会", "close": true, "flags": { "zhang_lied_about_date": true }, "bubble": "这句话以后还能问别人。" }
+        { "text": "记住：老张没有离开宿舍楼", "close": true, "flags": { "zhang_lied_about_date": true }, "bubble": "他不是急着出去，他是急着离开炉房。" }
       ]
     },
     "accident_cleaner": {
@@ -2560,7 +2643,7 @@
       "title": "清洁阿姨",
       "body": [
         "清洁阿姨提着桶跑进来，嘴里骂着棚顶、骂着水、骂着所有不肯好好待在炉子里的东西。",
-        "她瞥见老张，冷笑一声：“不是约会吗？怎么从宿舍楼那边跑出来？”",
+        "她瞥见老张，冷笑一声：“不是说城南有人等吗？怎么从宿舍楼那边跑出来？”",
         "她看见李谦平湿了袖子，皱起眉：“淋着了？回头记得写日记，别明早问我你是谁。”"
       ],
       "choices": [
@@ -2573,7 +2656,7 @@
       "body": [
         "清洁阿姨提着桶跑进来，先骂棚顶，再一把捏住李谦平湿透的袖口。",
         "“雨衣穿了也挡不住屋顶往里倒水。好歹你领口还是干的。”",
-        "她瞥见老张，冷笑一声：“不是约会吗？怎么从宿舍楼那边跑出来？”",
+        "她瞥见老张，冷笑一声：“不是说城南有人等吗？怎么从宿舍楼那边跑出来？”",
         "“回头把淋到哪儿写清楚。明早别把破棚顶记成你自己犯浑。”"
       ],
       "choices": [

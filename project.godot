@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Mirror Lover Prototype"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/diorama_stage.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="MirrorLoverPrototype"
 config/features=PackedStringArray("4.6")
@@ -26,3 +26,25 @@ window/size/viewport_height=720
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+
+cut_enabled={
+"type": "float",
+"value": 0.0
+}
+
+cut_player_pos={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+
+cut_camera_forward={
+"type": "vec3",
+"value": Vector3(0, 0, -1)
+}
+
+cut_floor_y={
+"type": "float",
+"value": 0.0
+}

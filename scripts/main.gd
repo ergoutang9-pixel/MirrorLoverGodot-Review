@@ -1047,12 +1047,12 @@ func resolve_check(choice: Dictionary) -> void:
 	if success:
 		apply_effects(choice.get("success_effects", {}))
 		apply_flags(choice.get("success_flags", {}))
-		pending_overlay_feedback = "检索成功  |  %s %s + %s >= %s" % [stat_label, roll, stat_value, difficulty]
+		pending_overlay_feedback = "检定成功  |  %s %s + %s >= %s" % [stat_label, roll, stat_value, difficulty]
 		render_scene(String(choice.get("success", "")))
 	else:
 		apply_effects(choice.get("failure_effects", {}))
 		apply_flags(choice.get("failure_flags", {}))
-		pending_overlay_feedback = "检索失败  |  %s %s + %s < %s" % [stat_label, roll, stat_value, difficulty]
+		pending_overlay_feedback = "检定失败  |  %s %s + %s < %s" % [stat_label, roll, stat_value, difficulty]
 		render_scene(String(choice.get("failure", "")))
 
 
