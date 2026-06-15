@@ -6,6 +6,7 @@ extends Node3D
 @export var camera_distance := 14.8
 @export var follow_smoothing := 0.28
 @export var camera_size := 8.2
+@export var lock_camera_scale := true
 
 var _player: Node3D
 var _room: DioramaRoom
@@ -48,17 +49,25 @@ func set_room_context(room: DioramaRoom, immediate := false) -> void:
 	var target_size := camera_size
 	var target_distance := camera_distance
 	var duration := 0.65
-	if _room != null:
+	if _room != null and not lock_camera_scale:
 		target_size = _room.get_camera_size()
 		target_distance = _room.get_camera_distance()
 		duration = _room.get_camera_transition_duration()
 
-	if room_changed or immediate:
+	if immediate or (room_changed and not lock_camera_scale):
 		_has_focus_anchor = false
 
 	if _camera_tween != null:
 		_camera_tween.kill()
 		_camera_tween = null
+
+	if lock_camera_scale:
+		_lock_camera()
+		if immediate and _player != null:
+			global_position = _position_for_focus(_target_focus_position())
+			_position_velocity = Vector3.ZERO
+			_has_camera_position = true
+		return
 
 	if immediate:
 		camera_size = target_size
@@ -111,7 +120,7 @@ func commit_portal_transition(room: DioramaRoom) -> void:
 	_portal_room_a = null
 	_portal_room_b = null
 	_room = room
-	if _room != null:
+	if _room != null and not lock_camera_scale:
 		camera_size = _room.get_camera_size()
 		camera_distance = _room.get_camera_distance()
 	_lock_camera()
@@ -119,6 +128,9 @@ func commit_portal_transition(room: DioramaRoom) -> void:
 
 func _apply_portal_camera_values() -> void:
 	if _portal_room_a == null or _portal_room_b == null:
+		return
+	if lock_camera_scale:
+		_lock_camera()
 		return
 	camera_size = lerpf(_portal_room_a.get_camera_size(), _portal_room_b.get_camera_size(), _portal_blend_t)
 	camera_distance = lerpf(_portal_room_a.get_camera_distance(), _portal_room_b.get_camera_distance(), _portal_blend_t)
