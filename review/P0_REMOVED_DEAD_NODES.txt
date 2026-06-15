@@ -1,0 +1,20 @@
+删除 / 禁用的旧逻辑说明
+
+1. detached adjacent preview fragments
+旧的 _add_adjacent_boxes() 仍保留函数入口，但不再生成碎片几何体。
+原因：这些碎片会让 NextPreview / PreviousTrace 看起来像凭空出现的房间切片，且容易和真实 Portal 可见性混在一起。
+
+2. RoomManager 直接控灯
+RoomManager 不再在 _activate_zone() 中遍历房间并调用 set_active() 来控制表现。
+原因：P0 要求 ShotDirector 成为灯光/可见性表现的唯一所有者。
+
+3. Portal approach 自动完成
+靠近 Portal 只推进到 0.15 / 0.85 的预览段，不会因为进入 Approach 区就自动提交到另一侧。
+
+4. Portal begin / commit 重置镜头 focus anchor
+CameraRig 不再在 begin_portal_transition() 和 commit_portal_transition() 时清空 focus anchor。
+原因：这会造成镜头像重新初始化，重复往返后尤其明显。
+
+5. 完整相邻房间显示
+NextPreview / PreviousTrace 不再打开相邻房间完整 Visuals。
+过门时只允许当前 Portal 的 SharedTransitionVisuals 显示局部门槛和短墙痕迹。

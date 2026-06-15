@@ -1,0 +1,48 @@
+P0 Portal / Camera / Visibility 修复说明
+
+分支：
+fix/p0-portal-camera-visibility
+
+本次目标：
+把过门阶段的控制权收回到 Portal / ShotDirector，避免 Room Trigger、房间灯光、镜头目标互相抢控制。
+
+核心改动：
+1. RoomPortal3D 增加明确生命周期：
+   - portal_engaged
+   - portal_canceled
+   - portal_settled
+   取消原因包含 OUTSIDE_APERTURE、RETURNED_TO_ORIGIN、LOST_PLAYER、DISABLED。
+
+2. DioramaRoomManager 降级为区域状态转发者：
+   - 不再直接控制房间灯光表现。
+   - Portal engaged / canceled / settled 时只同步状态并发信号。
+   - 取消 Portal 后加入短 cooldown，避免门口 Area3D 抢切。
+
+3. ShotDirector 成为可见性和灯光表现的唯一控制者：
+   - Current 房间始终只有一个。
+   - NextPreview / PreviousTrace 不再显示完整相邻房间。
+   - Portal 过渡中只显示对应 SharedTransitionVisuals。
+   - settle 完成后才提交 active room。
+   - cancel 时镜头回到原侧，不提交新房间。
+
+4. CameraRig 修正：
+   - 默认 lock_camera_scale = false。
+   - Portal 两端焦点统一使用 room.focus_position()。
+   - begin / commit Portal 不再重置 focus anchor。
+   - 新增调试 getter：has_focus_anchor() / scale_is_locked()。
+
+5. DioramaStage 增加 SharedTransitionVisuals：
+   - 每个 Portal 下有一组门槛、短墙痕迹、切线。
+   - 仅过门期间由 ShotDirector 显示。
+   - 不再依赖旧的 detached adjacent preview fragments。
+
+6. Debug UI 增加 P0 审查字段：
+   - Camera Target T
+   - Camera Phase
+   - Portal Cancel Reason
+   - Shared Transition Visuals
+   - Focus Anchor Valid
+   - Camera Scale Locked
+
+当前设计边界：
+本次没有新增剧情、交互、支线房间、电影镜头或新美术系统。

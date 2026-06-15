@@ -1,0 +1,31 @@
+P0 测试结果
+
+Godot 版本：
+4.6.3 stable
+
+启动验证：
+res://scenes/diorama_stage.tscn 无解析错误。
+
+新增自动测试：
+tests/P0_PORTAL_CAMERA_VISIBILITY_TEST.gd
+
+覆盖内容：
+1. 靠近 Portal 只进入 APPROACH_PREVIEW，不自动切房间。
+2. 正向穿过 Portal 后，settle 完成才提交新房间。
+3. 反向穿过 Portal 后，settle 完成才提交原房间。
+4. 离开门洞横向范围会触发 OUTSIDE_APERTURE cancel。
+5. 相同 shot 的 Portal 使用短镜头过渡，并且 settle 后不触发第二次镜头动画。
+6. 过渡期间 Current 房间数量不超过 1。
+7. SharedTransitionVisuals 只在当前 Portal 过渡中显示。
+
+运行方式：
+Godot --headless --path <project> --main-loop P0PortalCameraVisibilityTest
+
+结果：
+PASS
+
+运行结果文件：
+review/P0_RUNTIME_RESULT.txt
+
+备注：
+旧的 scene env 自动路线测试在当前无头命令组合里不会稳定输出完整日志，所以本次新增了独立 MainLoop 测试作为 P0 审查依据。

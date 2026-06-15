@@ -1,0 +1,37 @@
+本次修改文件列表
+
+scripts/room_portal_3d.gd
+- 增加 portal_engaged / portal_canceled 生命周期。
+- 增加取消原因。
+- 增加 lateral outside aperture cancel。
+- 返回原侧时不提交新房间。
+
+scripts/diorama_room_manager.gd
+- 接入 portal_engaged / portal_canceled。
+- 保留 current portal debug 状态。
+- 移除进入区域时直接 set_active 控灯的循环。
+- Portal cancel 后短 cooldown，减少 Area3D 抢切。
+
+scripts/shot_director.gd
+- 增加 portals_root 与 SharedTransitionVisuals 管理。
+- 增加 Camera Phase / target T / cancel reason 状态。
+- Portal approach / crossing / settle / cancel 拆成明确阶段。
+- Current / NextPreview / PreviousTrace 由 ShotDirector 统一控制。
+- settle/cancel 完成后才回到 Shot camera owner。
+
+scripts/diorama_camera_rig.gd
+- 默认关闭 camera scale lock。
+- Portal focus 改为两端 room.focus_position() 插值。
+- 不在 Portal begin / commit 时重置 focus anchor。
+- 增加调试 getter。
+
+scripts/diorama_stage.gd
+- ShotDirector 注入 portals_root。
+- 为每个 Portal 生成 SharedTransitionVisuals。
+- Debug UI 增加 P0 审查字段。
+
+tests/P0_PORTAL_CAMERA_VISIBILITY_TEST.gd
+- 新增 P0 主循环测试。
+
+review/P0_*.txt
+- 新增审查说明、测试结果、修改文件、删除/禁用旧节点说明。

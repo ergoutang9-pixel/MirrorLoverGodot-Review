@@ -3,6 +3,8 @@ extends Node
 
 signal room_changed(room: DioramaRoom)
 signal portal_state_changed(portal)
+signal portal_engaged(portal)
+signal portal_canceled(portal, return_side: int, reason: StringName, signed_distance: float, lateral_distance: float)
 signal portal_settled(portal, from_room: DioramaRoom, to_room: DioramaRoom)
 
 @export var player: Node3D
@@ -18,7 +20,9 @@ var current_portal_id: StringName = &""
 var last_settled_portal_id: StringName = &""
 var current_portal_state: StringName = &""
 var current_signed_distance := 0.0
+var current_lateral_distance := 0.0
 var current_blend_t := 0.0
+var current_cancel_reason: StringName = &""
 var active_portal
 var _rooms: Array[DioramaRoom] = []
 var _rooms_by_id: Dictionary = {}
@@ -101,8 +105,12 @@ func _connect_zones() -> void:
 
 func _connect_portals() -> void:
 	for portal in _portals:
+		if portal.has_signal("portal_engaged") and not portal.portal_engaged.is_connected(_on_portal_engaged):
+			portal.portal_engaged.connect(_on_portal_engaged)
 		if not portal.portal_state_changed.is_connected(_on_portal_state_changed):
 			portal.portal_state_changed.connect(_on_portal_state_changed)
+		if portal.has_signal("portal_canceled") and not portal.portal_canceled.is_connected(_on_portal_canceled):
+			portal.portal_canceled.connect(_on_portal_canceled)
 		if not portal.portal_settled.is_connected(_on_portal_settled):
 			portal.portal_settled.connect(_on_portal_settled)
 
@@ -155,6 +163,19 @@ func _on_zone_exited(body: Node3D, _room: DioramaRoom) -> void:
 		_activate_zone(zone, false)
 
 
+func _on_portal_engaged(portal) -> void:
+	if not _portal_relevant_to_current_room(portal):
+		return
+	active_portal = portal
+	current_portal_id = portal.portal_id
+	current_portal_state = portal.state
+	current_signed_distance = portal.signed_distance
+	current_lateral_distance = portal.lateral_distance
+	current_blend_t = portal.blend_t
+	current_cancel_reason = &""
+	portal_engaged.emit(portal)
+
+
 func _on_portal_state_changed(portal) -> void:
 	if not _portal_relevant_to_current_room(portal):
 		return
@@ -164,8 +185,23 @@ func _on_portal_state_changed(portal) -> void:
 	current_portal_id = portal.portal_id
 	current_portal_state = portal.state
 	current_signed_distance = portal.signed_distance
+	current_lateral_distance = portal.lateral_distance
 	current_blend_t = portal.blend_t
 	portal_state_changed.emit(portal)
+
+
+func _on_portal_canceled(portal, return_side: int, reason: StringName, signed_distance: float, lateral_distance: float) -> void:
+	if not _portal_relevant_to_current_room(portal):
+		return
+	current_portal_id = &""
+	current_portal_state = portal.state
+	current_signed_distance = signed_distance
+	current_lateral_distance = lateral_distance
+	current_blend_t = portal.blend_t
+	current_cancel_reason = reason
+	active_portal = null
+	_switch_cooldown = maxf(_switch_cooldown, 0.35)
+	portal_canceled.emit(portal, return_side, reason, signed_distance, lateral_distance)
 
 
 func _on_portal_settled(portal, room_id: StringName, shot_id: StringName) -> void:
@@ -179,7 +215,9 @@ func _on_portal_settled(portal, room_id: StringName, shot_id: StringName) -> voi
 	last_settled_portal_id = portal.portal_id
 	current_portal_state = portal.state
 	current_signed_distance = portal.signed_distance
+	current_lateral_distance = portal.lateral_distance
 	current_blend_t = portal.blend_t
+	current_cancel_reason = &""
 	target_room.set_active_shot(shot_id)
 	_activate_zone(target_room, false)
 	_switch_cooldown = maxf(_switch_cooldown, 0.45)
@@ -207,6 +245,7 @@ func _refresh_active_portal_sample() -> void:
 	current_portal_id = active_portal.portal_id
 	current_portal_state = active_portal.state
 	current_signed_distance = active_portal.signed_distance
+	current_lateral_distance = active_portal.lateral_distance
 	current_blend_t = active_portal.blend_t
 
 
@@ -240,8 +279,6 @@ func _activate_zone(room: DioramaRoom, immediate: bool) -> void:
 	var changed := current_room != room
 	current_room = room
 	_switch_cooldown = 0.12
-	for candidate in _rooms:
-		candidate.set_active(candidate == room, 0.0 if immediate else 0.45)
 
 	if use_internal_camera_updates and camera_rig != null and player != null:
 		camera_rig.set_room_context(room, immediate)

@@ -242,6 +242,7 @@ func _build_stage() -> void:
 	_director = DIRECTOR_SCRIPT.new()
 	_director.name = "ShotDirector"
 	_director.rooms_root = _rooms_root
+	_director.portals_root = _portals_root
 	_director.room_manager = _manager
 	_director.camera_rig = _camera_rig
 	_director.player = _player
@@ -964,6 +965,7 @@ func _add_portal(
 	portal.add_child(_make_group("CrossingArea"))
 	portal.add_child(_make_group("SettleAreaA"))
 	portal.add_child(_make_group("SettleAreaB"))
+	_add_portal_shared_visuals(portal, debug_size, normal.normalized())
 	portal.add_child(_make_group("DebugVisuals"))
 
 	_portals_root.add_child(portal)
@@ -975,6 +977,26 @@ func _add_portal(
 	_add_debug_box(_boundary_debug_root, "%s_SettleADebug" % portal_name, settle_size * 0.55, pos - portal.portal_normal.normalized() * portal.settle_distance, Color(0.25, 0.45, 1.0, 0.24))
 	_add_debug_box(_boundary_debug_root, "%s_SettleBDebug" % portal_name, settle_size * 0.55, pos + portal.portal_normal.normalized() * portal.settle_distance, Color(1.0, 0.75, 0.20, 0.24))
 	return portal
+
+
+func _add_portal_shared_visuals(portal: Node3D, debug_size: Vector3, normal: Vector3) -> void:
+	var shared := _make_group("SharedTransitionVisuals")
+	shared.visible = false
+	portal.add_child(shared)
+
+	var width := debug_size.x if absf(normal.z) > absf(normal.x) else debug_size.z
+	width = maxf(width, 1.2)
+	var floor_y := -portal.position.y + FLOOR_THICKNESS * 0.5
+	if absf(normal.z) > absf(normal.x):
+		_add_box(shared, null, "PortalShared_ThresholdFloor", Vector3(width + 0.34, FLOOR_THICKNESS, 1.16), Vector3(0.0, floor_y, 0.0), Color(0.53, 0.56, 0.51), false)
+		_add_box(shared, null, "PortalShared_LeftJambTrace", Vector3(0.16, 1.55, 0.22), Vector3(-width * 0.5, -0.32, 0.0), Color(0.47, 0.52, 0.47), false)
+		_add_box(shared, null, "PortalShared_RightJambTrace", Vector3(0.16, 1.55, 0.22), Vector3(width * 0.5, -0.32, 0.0), Color(0.47, 0.52, 0.47), false)
+		_add_box(shared, null, "PortalShared_CutLine", Vector3(width + 0.48, 0.06, 0.08), Vector3(0.0, floor_y + 0.08, 0.58), Color(0.30, 0.37, 0.34), false)
+	else:
+		_add_box(shared, null, "PortalShared_ThresholdFloor", Vector3(1.16, FLOOR_THICKNESS, width + 0.34), Vector3(0.0, floor_y, 0.0), Color(0.53, 0.56, 0.51), false)
+		_add_box(shared, null, "PortalShared_LeftJambTrace", Vector3(0.22, 1.55, 0.16), Vector3(0.0, -0.32, -width * 0.5), Color(0.47, 0.52, 0.47), false)
+		_add_box(shared, null, "PortalShared_RightJambTrace", Vector3(0.22, 1.55, 0.16), Vector3(0.0, -0.32, width * 0.5), Color(0.47, 0.52, 0.47), false)
+		_add_box(shared, null, "PortalShared_CutLine", Vector3(0.08, 0.06, width + 0.48), Vector3(0.58, floor_y + 0.08, 0.0), Color(0.30, 0.37, 0.34), false)
 
 
 func _make_trigger_area(area_name: String, pos: Vector3, size: Vector3) -> Area3D:
@@ -1246,7 +1268,11 @@ func _update_debug_ui() -> void:
 	var preview_room := "None"
 	var previous_trace_room := "None"
 	var camera_transition_t := 0.0
+	var camera_transition_target_t := 0.0
 	var camera_transition_direction := 0
+	var camera_transition_phase := "IDLE"
+	var portal_cancel_reason := "None"
+	var shared_transition_visuals := "None"
 	var current_room_count := 0
 	if _director != null and _director.active_room != null:
 		camera_profile = String(_director.active_room.room_id)
@@ -1261,11 +1287,20 @@ func _update_debug_ui() -> void:
 		preview_room = String(_director.preview_room_id)
 		previous_trace_room = String(_director.previous_trace_room_id)
 		camera_transition_t = _director.camera_transition_t
+		camera_transition_target_t = _director.camera_transition_target_t()
 		camera_transition_direction = _director.camera_transition_direction
+		camera_transition_phase = String(_director.camera_transition_phase)
+		portal_cancel_reason = String(_director.portal_cancel_reason)
+		shared_transition_visuals = String(_director.shared_transition_visuals_id())
 		current_room_count = _director.current_room_count
+	var focus_anchor := false
+	var scale_locked := false
+	if _camera_rig != null:
+		focus_anchor = _camera_rig.has_focus_anchor()
+		scale_locked = _camera_rig.scale_is_locked()
 	var pos := _player.global_position
 	var hall_state := "AfterState" if _hall_after_accident else "BeforeState"
-	_debug_label.text = "Current Room: %s\nVisibility Owner: %s\nActive Shot: %s\nActive Portal: %s\nPortal Engaged: %s\nPortal State: %s\nPortal Direction: %d\nRoom A: %s\nRoom B: %s\nSigned Distance: %.2f\nLateral Distance: %.2f\nCamera Transition T: %.2f\nCamera Transition Direction: %d\nCurrent Room Count: %d\nPreview Room: %s\nPrevious Trace Room: %s\nCamera Size: %.2f\nPlayer Position: %.2f, %.2f, %.2f\nPrevious Neighbor: %s\nNext Neighbor: %s\nVisibility State: %s\nMovement Direction: %s\nLook Ahead Offset: %.2f, %.2f, %.2f\nDead Zone State: %s\nCamera Owner: %s\nOccluder Count: %d\nOccluder Names: %s\nNearest Threshold: %s\nCremationHall State: %s\nF5 Boundary  F6 Accident  F7 Collision  F8 Shot/DeadZone  F9 Overview  F10 Occlusion  F11 Scale" % [
+	_debug_label.text = "Current Room: %s\nVisibility Owner: %s\nActive Shot: %s\nActive Portal: %s\nPortal Engaged: %s\nPortal State: %s\nPortal Direction: %d\nRoom A: %s\nRoom B: %s\nSigned Distance: %.2f\nLateral Distance: %.2f\nCamera Transition T: %.2f\nCamera Target T: %.2f\nCamera Phase: %s\nCamera Transition Direction: %d\nPortal Cancel Reason: %s\nShared Transition Visuals: %s\nFocus Anchor Valid: %s\nCamera Scale Locked: %s\nCurrent Room Count: %d\nPreview Room: %s\nPrevious Trace Room: %s\nCamera Size: %.2f\nPlayer Position: %.2f, %.2f, %.2f\nPrevious Neighbor: %s\nNext Neighbor: %s\nVisibility State: %s\nMovement Direction: %s\nLook Ahead Offset: %.2f, %.2f, %.2f\nDead Zone State: %s\nCamera Owner: %s\nOccluder Count: %d\nOccluder Names: %s\nNearest Threshold: %s\nCremationHall State: %s\nF5 Boundary  F6 Accident  F7 Collision  F8 Shot/DeadZone  F9 Overview  F10 Occlusion  F11 Scale" % [
 		room_name,
 		visibility_owner,
 		shot_profile,
@@ -1278,7 +1313,13 @@ func _update_debug_ui() -> void:
 		signed_distance,
 		lateral_distance,
 		camera_transition_t,
+		camera_transition_target_t,
+		camera_transition_phase,
 		camera_transition_direction,
+		portal_cancel_reason,
+		shared_transition_visuals,
+		str(focus_anchor),
+		str(scale_locked),
 		current_room_count,
 		preview_room,
 		previous_trace_room,

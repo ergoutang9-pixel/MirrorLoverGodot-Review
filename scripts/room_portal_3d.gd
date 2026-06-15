@@ -2,6 +2,8 @@ class_name RoomPortal3D
 extends Node3D
 
 signal portal_state_changed(portal)
+signal portal_engaged(portal)
+signal portal_canceled(portal, return_side: int, reason: StringName, signed_distance: float, lateral_distance: float)
 signal portal_settled(portal, room_id: StringName, shot_id: StringName)
 
 const SETTLED_A := &"SETTLED_A"
@@ -10,6 +12,11 @@ const CROSSING_A_TO_B := &"CROSSING_A_TO_B"
 const SETTLED_B := &"SETTLED_B"
 const APPROACHING_FROM_B := &"APPROACHING_FROM_B"
 const CROSSING_B_TO_A := &"CROSSING_B_TO_A"
+const CANCEL_OUTSIDE_APERTURE := &"OUTSIDE_APERTURE"
+const CANCEL_RETURNED_TO_ORIGIN := &"RETURNED_TO_ORIGIN"
+const CANCEL_LOST_PLAYER := &"LOST_PLAYER"
+const CANCEL_DISABLED := &"DISABLED"
+const CANCEL_DEBUG_RESET := &"DEBUG_RESET"
 
 @export var portal_id: StringName = &""
 @export var room_a_id: StringName = &""
@@ -36,6 +43,8 @@ var portal_direction := 0
 var movement_direction := 0
 var previous_state: StringName = &""
 var last_settled_side := -1
+var last_cancel_reason: StringName = &""
+var last_cancel_return_side := -1
 var previous_signed_distance := 0.0
 var _has_previous_sample := false
 
@@ -46,6 +55,8 @@ func set_player(player_node: Node3D) -> void:
 
 func sync_to_player() -> void:
 	if player == null:
+		if engaged:
+			_cancel_engagement(CANCEL_LOST_PLAYER)
 		return
 	_sample_player_position()
 	previous_signed_distance = signed_distance
@@ -53,6 +64,7 @@ func sync_to_player() -> void:
 	engaged = false
 	portal_direction = 0
 	movement_direction = 0
+	last_cancel_reason = CANCEL_DEBUG_RESET
 	if signed_distance > settle_distance:
 		last_settled_side = 1
 		origin_side = 1
@@ -68,6 +80,8 @@ func sync_to_player() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if not enabled or player == null:
+		if engaged:
+			_cancel_engagement(CANCEL_DISABLED if not enabled else CANCEL_LOST_PLAYER)
 		return
 	_update_sample()
 
@@ -112,7 +126,7 @@ func _update_sample() -> void:
 
 	if lateral_distance > portal_width * 0.5 + lateral_margin:
 		if engaged:
-			_cancel_engagement()
+			_cancel_engagement(CANCEL_OUTSIDE_APERTURE)
 		else:
 			blend_t = 0.0 if last_settled_side < 0 else 1.0
 		return
@@ -129,6 +143,8 @@ func _update_sample() -> void:
 	if origin_side < 0:
 		if signed_distance > settle_distance:
 			_settle(1)
+		elif signed_distance < -preview_distance:
+			_cancel_engagement(CANCEL_RETURNED_TO_ORIGIN)
 		elif signed_distance < -settle_distance:
 			_set_state(APPROACHING_FROM_A)
 		else:
@@ -136,6 +152,8 @@ func _update_sample() -> void:
 	else:
 		if signed_distance < -settle_distance:
 			_settle(-1)
+		elif signed_distance > preview_distance:
+			_cancel_engagement(CANCEL_RETURNED_TO_ORIGIN)
 		elif signed_distance > settle_distance:
 			_set_state(APPROACHING_FROM_B)
 		else:
@@ -192,13 +210,19 @@ func _begin_engagement(from_side: int, direction: int, next_state: StringName) -
 	origin_side = from_side
 	portal_direction = direction
 	_set_state(next_state)
+	portal_engaged.emit(self)
 
 
-func _cancel_engagement() -> void:
+func _cancel_engagement(reason: StringName) -> void:
+	var return_side := origin_side
 	engaged = false
-	origin_side = last_settled_side
+	last_cancel_return_side = return_side
+	last_cancel_reason = reason
+	origin_side = return_side
 	portal_direction = 0
-	_set_state(SETTLED_A if last_settled_side < 0 else SETTLED_B)
+	last_settled_side = return_side
+	_set_state(SETTLED_A if return_side < 0 else SETTLED_B)
+	portal_canceled.emit(self, return_side, reason, signed_distance, lateral_distance)
 
 
 func _settle(side: int) -> void:

@@ -6,7 +6,7 @@ extends Node3D
 @export var camera_distance := 14.8
 @export var follow_smoothing := 0.28
 @export var camera_size := 8.2
-@export var lock_camera_scale := true
+@export var lock_camera_scale := false
 
 var _player: Node3D
 var _room: DioramaRoom
@@ -54,7 +54,7 @@ func set_room_context(room: DioramaRoom, immediate := false) -> void:
 		target_distance = _room.get_camera_distance()
 		duration = _room.get_camera_transition_duration()
 
-	if immediate or room_changed:
+	if immediate:
 		_has_focus_anchor = false
 	if immediate:
 		_position_velocity = Vector3.ZERO
@@ -106,7 +106,6 @@ func begin_portal_transition(room_a: DioramaRoom, room_b: DioramaRoom, blend_t: 
 	_portal_blend_active = true
 	_portal_control_started = true
 	_room = null
-	_has_focus_anchor = false
 	_apply_portal_camera_values()
 
 
@@ -123,7 +122,6 @@ func commit_portal_transition(room: DioramaRoom) -> void:
 	_portal_room_a = null
 	_portal_room_b = null
 	_room = room
-	_has_focus_anchor = false
 	if _room != null and not lock_camera_scale:
 		camera_size = _room.get_camera_size()
 		camera_distance = _room.get_camera_distance()
@@ -147,6 +145,14 @@ func clear_portal_blend(room: DioramaRoom, immediate := false) -> void:
 	_portal_room_a = null
 	_portal_room_b = null
 	set_room_context(room, immediate)
+
+
+func has_focus_anchor() -> bool:
+	return _has_focus_anchor
+
+
+func scale_is_locked() -> bool:
+	return lock_camera_scale
 
 
 func _process(delta: float) -> void:
@@ -177,19 +183,13 @@ func _target_focus_position() -> Vector3:
 
 func _portal_focus_position() -> Vector3:
 	var velocity := _player_velocity()
-	var planar_velocity := Vector3(velocity.x, 0.0, velocity.z)
-	var lookahead := Vector3.ZERO
-	if planar_velocity.length_squared() > 0.0025:
-		var lookahead_distance := lerpf(
-			_portal_room_a.get_camera_lookahead_distance(),
-			_portal_room_b.get_camera_lookahead_distance(),
-			_portal_blend_t
-		) * 0.45
-		lookahead = planar_velocity.normalized() * lookahead_distance
-
-	var offset_a := _portal_room_a.camera_offset + _portal_room_a.get_camera_target_offset()
-	var offset_b := _portal_room_b.camera_offset + _portal_room_b.get_camera_target_offset()
-	return _player.global_position + offset_a.lerp(offset_b, _portal_blend_t) + lookahead
+	var focus_a := _portal_room_a.focus_position(_player.global_position, velocity)
+	var focus_b := _portal_room_b.focus_position(_player.global_position, velocity)
+	var focus := focus_a.lerp(focus_b, _portal_blend_t)
+	var dead_zone_a := _portal_room_a.get_camera_dead_zone()
+	var dead_zone_b := _portal_room_b.get_camera_dead_zone()
+	var dead_zone := dead_zone_a.lerp(dead_zone_b, _portal_blend_t)
+	return _apply_dead_zone(focus, dead_zone)
 
 
 func _player_velocity() -> Vector3:
