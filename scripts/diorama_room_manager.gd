@@ -1,30 +1,51 @@
 class_name DioramaRoomManager
 extends Node
 
+signal room_changed(room: DioramaRoom)
+signal portal_state_changed(portal)
+signal portal_settled(portal, from_room: DioramaRoom, to_room: DioramaRoom)
+
 @export var player: Node3D
 @export var camera_rig: DioramaCameraRig
 @export var rooms_root: Node
+@export var portals_root: Node
 @export var world_environment: WorldEnvironment
 @export var player_light_layer_index := 19
+@export var use_internal_camera_updates := false
 
 var current_room: DioramaRoom
+var current_portal_id: StringName = &""
+var last_settled_portal_id: StringName = &""
+var current_portal_state: StringName = &""
+var current_signed_distance := 0.0
+var current_blend_t := 0.0
+var active_portal
 var _rooms: Array[DioramaRoom] = []
+var _rooms_by_id: Dictionary = {}
+var _portals: Array = []
+var _switch_cooldown := 0.0
 
 
 func _ready() -> void:
 	_setup_void()
 	_collect_zones()
+	_collect_portals()
 	_apply_room_light_layers()
 	_apply_player_light_layers()
 	_connect_zones()
+	_connect_portals()
 	_activate_start_zone()
-	if camera_rig != null and player != null:
+	if use_internal_camera_updates and camera_rig != null and player != null:
 		camera_rig.follow_player(player, true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_switch_cooldown = maxf(_switch_cooldown - delta, 0.0)
+	if _active_portal_is_engaged():
+		_refresh_active_portal_sample()
+		return
 	var zone := _zone_containing_player()
-	if zone != null and zone != current_room:
+	if zone != null and zone != current_room and _switch_cooldown <= 0.0:
 		_activate_zone(zone, false)
 
 
@@ -44,6 +65,7 @@ func _setup_void() -> void:
 
 func _collect_zones() -> void:
 	_rooms.clear()
+	_rooms_by_id.clear()
 	if rooms_root == null:
 		return
 
@@ -51,16 +73,38 @@ func _collect_zones() -> void:
 		var room := node as DioramaRoom
 		if room != null:
 			_rooms.append(room)
+			_rooms_by_id[String(room.room_id)] = room
+
+
+func _collect_portals() -> void:
+	_portals.clear()
+	if portals_root == null:
+		return
+	for node in portals_root.get_children():
+		if node.has_method("set_player") and node.has_signal("portal_state_changed"):
+			var portal := node
+			portal.set_player(player)
+			_portals.append(portal)
 
 
 func _connect_zones() -> void:
 	for room in _rooms:
+		if room.trigger == null:
+			continue
 		room.trigger.monitoring = true
 		room.trigger.monitorable = true
 		if not room.trigger.body_entered.is_connected(_on_zone_entered):
 			room.trigger.body_entered.connect(_on_zone_entered.bind(room))
 		if not room.trigger.body_exited.is_connected(_on_zone_exited):
 			room.trigger.body_exited.connect(_on_zone_exited.bind(room))
+
+
+func _connect_portals() -> void:
+	for portal in _portals:
+		if not portal.portal_state_changed.is_connected(_on_portal_state_changed):
+			portal.portal_state_changed.connect(_on_portal_state_changed)
+		if not portal.portal_settled.is_connected(_on_portal_settled):
+			portal.portal_settled.connect(_on_portal_settled)
 
 
 func _activate_start_zone() -> void:
@@ -73,8 +117,23 @@ func _activate_start_zone() -> void:
 		_activate_zone(_rooms[0], true)
 
 
+func activate_room_by_id(room_id: StringName, immediate := false) -> void:
+	var room := _room_by_id(room_id)
+	if room != null:
+		_activate_zone(room, immediate)
+
+
+func _room_by_id(room_id: StringName) -> DioramaRoom:
+	var key := String(room_id)
+	if not _rooms_by_id.has(key):
+		return null
+	return _rooms_by_id[key] as DioramaRoom
+
+
 func _on_zone_entered(body: Node3D, room: DioramaRoom) -> void:
 	if body != player:
+		return
+	if _active_portal_is_engaged():
 		return
 	var zone := _zone_containing_player()
 	_activate_zone(zone if zone != null else room, false)
@@ -89,9 +148,72 @@ func _on_zone_exited(body: Node3D, _room: DioramaRoom) -> void:
 	if tree == null:
 		return
 	await tree.physics_frame
+	if _active_portal_is_engaged():
+		return
 	var zone := _zone_containing_player()
 	if zone != null:
 		_activate_zone(zone, false)
+
+
+func _on_portal_state_changed(portal) -> void:
+	if not _portal_relevant_to_current_room(portal):
+		return
+	if portal.has_method("is_engaged") and not portal.is_engaged():
+		return
+	active_portal = portal
+	current_portal_id = portal.portal_id
+	current_portal_state = portal.state
+	current_signed_distance = portal.signed_distance
+	current_blend_t = portal.blend_t
+	portal_state_changed.emit(portal)
+
+
+func _on_portal_settled(portal, room_id: StringName, shot_id: StringName) -> void:
+	if not _portal_relevant_to_current_room(portal):
+		return
+	var target_room := _room_by_id(room_id)
+	if target_room == null:
+		return
+	var from_room := current_room
+	current_portal_id = portal.portal_id
+	last_settled_portal_id = portal.portal_id
+	current_portal_state = portal.state
+	current_signed_distance = portal.signed_distance
+	current_blend_t = portal.blend_t
+	target_room.set_active_shot(shot_id)
+	_activate_zone(target_room, false)
+	_switch_cooldown = maxf(_switch_cooldown, 0.45)
+	portal_settled.emit(portal, from_room, target_room)
+	active_portal = null
+
+
+func _active_portal_has_control() -> bool:
+	if active_portal == null or not is_instance_valid(active_portal):
+		return false
+	return active_portal.has_camera_control()
+
+
+func _active_portal_is_engaged() -> bool:
+	if active_portal == null or not is_instance_valid(active_portal):
+		return false
+	if active_portal.has_method("is_engaged"):
+		return active_portal.is_engaged()
+	return _active_portal_has_control()
+
+
+func _refresh_active_portal_sample() -> void:
+	if active_portal == null or not is_instance_valid(active_portal):
+		return
+	current_portal_id = active_portal.portal_id
+	current_portal_state = active_portal.state
+	current_signed_distance = active_portal.signed_distance
+	current_blend_t = active_portal.blend_t
+
+
+func _portal_relevant_to_current_room(portal) -> bool:
+	if current_room == null:
+		return true
+	return current_room.room_id == portal.room_a_id or current_room.room_id == portal.room_b_id
 
 
 func _zone_containing_player() -> DioramaRoom:
@@ -99,13 +221,15 @@ func _zone_containing_player() -> DioramaRoom:
 		return null
 
 	var best_room: DioramaRoom = null
-	var best_priority := -1
-	for index in range(_rooms.size()):
-		var room := _rooms[index]
+	var best_distance := INF
+	for room in _rooms:
+		if room.trigger == null:
+			continue
 		if not room.trigger.get_overlapping_bodies().has(player):
 			continue
-		if index > best_priority:
-			best_priority = index
+		var distance := player.global_position.distance_squared_to(room.center.global_position)
+		if distance < best_distance:
+			best_distance = distance
 			best_room = room
 	return best_room
 
@@ -113,12 +237,18 @@ func _zone_containing_player() -> DioramaRoom:
 func _activate_zone(room: DioramaRoom, immediate: bool) -> void:
 	if room == null:
 		return
+	var changed := current_room != room
 	current_room = room
+	_switch_cooldown = 0.12
 	for candidate in _rooms:
-		candidate.set_active(candidate == room, 0.0)
+		candidate.set_active(candidate == room, 0.0 if immediate else 0.45)
 
-	if camera_rig != null and player != null:
+	if use_internal_camera_updates and camera_rig != null and player != null:
+		camera_rig.set_room_context(room, immediate)
 		camera_rig.follow_player(player, immediate)
+
+	if changed or immediate:
+		room_changed.emit(room)
 
 
 func _apply_room_light_layers() -> void:
