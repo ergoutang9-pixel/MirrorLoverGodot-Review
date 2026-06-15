@@ -2,6 +2,7 @@ class_name DioramaRoom
 extends Node3D
 
 @export var room_id: StringName = &""
+@export var spatial_unit_id: StringName = &""
 @export var active_on_start := false
 @export var room_size := Vector2.ONE
 @export var room_light_layer_index := 0

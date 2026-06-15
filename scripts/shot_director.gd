@@ -529,9 +529,12 @@ func _apply_cutaway_for_owner(owner: DioramaRoom) -> void:
 
 
 func _apply_visibility_lights(current: DioramaRoom, secondary: DioramaRoom, secondary_state: String) -> void:
+	var current_unit := current.spatial_unit_id if current != null else &""
 	for room in _rooms:
 		if room == current:
 			room.set_light_ratio(1.0, 0.12)
+		elif continuous_spatial_units and current_unit != &"" and room.spatial_unit_id == current_unit:
+			room.set_light_ratio(0.58, 0.12)
 		elif room == secondary and secondary_state == "NextPreview":
 			room.set_light_ratio(0.42 if continuous_spatial_units else 0.22, 0.12)
 		elif room == secondary and secondary_state == "PreviousTrace":

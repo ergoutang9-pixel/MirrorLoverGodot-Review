@@ -342,6 +342,7 @@ func _create_room(
 	var room := ROOM_SCRIPT.new() as DioramaRoom
 	room.name = room_name
 	room.room_id = StringName(room_name)
+	room.spatial_unit_id = _spatial_unit_id_for_room(room.room_id)
 	room.active_on_start = active_on_start
 	room.room_size = size
 	room.camera_size = camera_size
@@ -414,6 +415,17 @@ func _create_room(
 	_rooms_root.add_child(room)
 	_rooms_by_id[room_name] = room
 	return room
+
+
+func _spatial_unit_id_for_room(room_id: StringName) -> StringName:
+	match room_id:
+		&"EarRoom", &"RearDormCorridor":
+			return &"Unit_A_EarRoom_RearCorridor"
+		&"SmallGarden", &"Crossroad", &"CremationHallEntrance":
+			return &"Unit_B_Garden_Crossroad_Porch"
+		&"CremationHallInterior":
+			return &"Unit_C_Entrance_Hall_WorkArea"
+	return &"Unit_Unassigned"
 
 
 func _make_group(group_name: String) -> Node3D:
@@ -689,6 +701,7 @@ func _build_crossroad() -> void:
 	_add_box(floor, floor_collision, "Crossroad_TurnFloor", Vector3(3.0, FLOOR_THICKNESS, 3.2), Vector3(8.05, -0.08, 3.45), Color(0.58, 0.60, 0.56), false)
 	_add_box(floor, floor_collision, "Crossroad_GardenMouthFloor", Vector3(0.90, FLOOR_THICKNESS, 1.70), Vector3(6.95, -0.08, 3.45), Color(0.54, 0.57, 0.53), false)
 	_add_box(floor, floor_collision, "Crossroad_EntranceMouthFloor", Vector3(0.90, FLOOR_THICKNESS, 1.55), Vector3(9.45, -0.08, 3.05), Color(0.54, 0.57, 0.53), false)
+	_add_box(floor, floor_collision, "Crossroad_GardenToPorch_ContinuousPaving", Vector3(2.68, FLOOR_THICKNESS, 1.18), Vector3(8.18, -0.08, 3.25), Color(0.56, 0.58, 0.54), false)
 	var garden_return := _add_box(walls, wall_collision, "Crossroad_GardenExit_ReturnWall", Vector3(WALL_THICKNESS, ROOM_WALL_HEIGHT, 0.98), Vector3(7.22, ROOM_WALL_HEIGHT * 0.5, 2.18), Color(0.55, 0.58, 0.54))
 	var turn_wall := _add_box(walls, wall_collision, "Crossroad_TurnWall_Far", Vector3(2.35, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(8.22, ROOM_WALL_HEIGHT * 0.5, 1.88), Color(0.55, 0.58, 0.54))
 	var near_cut := _add_box(walls, wall_collision, "Crossroad_TurnWall_NearCutaway", Vector3(2.28, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(8.30, LOW_WALL_HEIGHT * 0.5, 5.02), Color(0.52, 0.55, 0.52))
@@ -746,6 +759,7 @@ func _build_cremation_hall_entrance() -> void:
 
 	_add_box(floor, floor_collision, "CremationEntrance_PorchFloor", Vector3(3.2, FLOOR_THICKNESS, 3.4), Vector3(10.25, -0.08, 3.05), Color(0.57, 0.58, 0.55), false)
 	_add_box(floor, floor_collision, "CremationEntrance_OuterStep", Vector3(1.55, 0.14, 1.75), Vector3(8.86, 0.02, 3.05), Color(0.48, 0.50, 0.47), false)
+	_add_box(floor, floor_collision, "CremationEntrance_CrossroadPavingOverlap", Vector3(1.25, FLOOR_THICKNESS, 1.60), Vector3(9.38, -0.08, 3.05), Color(0.55, 0.57, 0.53), false)
 	_add_box(floor, floor_collision, "CremationEntrance_DoorThreshold_ToHall", Vector3(0.82, FLOOR_THICKNESS, 1.58), Vector3(11.72, -0.08, 3.05), Color(0.47, 0.49, 0.46), false)
 	var north := _add_box(walls, wall_collision, "CremationEntrance_PorchNorthWall", Vector3(3.2, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(10.25, ROOM_WALL_HEIGHT * 0.5, 1.35), Color(0.66, 0.67, 0.63))
 	var south := _add_box(walls, wall_collision, "CremationEntrance_PorchSouthNearCutawayWall", Vector3(3.2, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(10.25, ROOM_WALL_HEIGHT * 0.5, 4.75), Color(0.66, 0.67, 0.63))
