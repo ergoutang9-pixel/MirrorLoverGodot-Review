@@ -2073,9 +2073,10 @@ func _update_auto_portal_test(delta: float) -> void:
 		var actual_blend: float = portal_node.blend_t if portal_node != null else -1.0
 		var state_ok := actual_state == _auto_portal_expected_state
 		var blend_ok := absf(actual_blend - _auto_portal_expected_blend) <= 0.05
-		if actual_room != _auto_portal_expected_room or actual_portal != _auto_portal_expected_portal or actual_shot != _auto_portal_expected_shot or not state_ok or not blend_ok:
+		var camera_settled_ok: bool = _director == null or (_director.camera_owner == "Shot" and not _director.camera_transition_active and _director.active_portal == null)
+		if actual_room != _auto_portal_expected_room or actual_portal != _auto_portal_expected_portal or actual_shot != _auto_portal_expected_shot or not state_ok or not blend_ok or not camera_settled_ok:
 			_auto_portal_failed = true
-			print("AUTO_PORTAL_TEST_FAIL mismatch index=", _auto_portal_index, " expected_room=", _auto_portal_expected_room, " actual_room=", actual_room, " expected_portal=", _auto_portal_expected_portal, " actual_portal=", actual_portal, " expected_shot=", _auto_portal_expected_shot, " actual_shot=", actual_shot, " expected_state=", _auto_portal_expected_state, " actual_state=", actual_state, " expected_blend=", _auto_portal_expected_blend, " actual_blend=", actual_blend)
+			print("AUTO_PORTAL_TEST_FAIL mismatch index=", _auto_portal_index, " expected_room=", _auto_portal_expected_room, " actual_room=", actual_room, " expected_portal=", _auto_portal_expected_portal, " actual_portal=", actual_portal, " expected_shot=", _auto_portal_expected_shot, " actual_shot=", actual_shot, " expected_state=", _auto_portal_expected_state, " actual_state=", actual_state, " expected_blend=", _auto_portal_expected_blend, " actual_blend=", actual_blend, " camera_owner=", _director.camera_owner if _director != null else "None", " camera_transition_active=", _director.camera_transition_active if _director != null else false, " active_portal=", _director.active_portal.portal_id if _director != null and _director.active_portal != null else &"")
 			get_tree().quit(1)
 			return
 		print("AUTO_PORTAL_CASE_PASS index=", _auto_portal_index, " room=", actual_room, " portal=", actual_portal, " shot=", actual_shot, " state=", actual_state, " blend=", actual_blend)

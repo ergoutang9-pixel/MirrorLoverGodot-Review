@@ -54,8 +54,9 @@ func set_room_context(room: DioramaRoom, immediate := false) -> void:
 		target_distance = _room.get_camera_distance()
 		duration = _room.get_camera_transition_duration()
 
-	if immediate or (room_changed and not lock_camera_scale):
+	if immediate or room_changed:
 		_has_focus_anchor = false
+		_position_velocity = Vector3.ZERO
 
 	if _camera_tween != null:
 		_camera_tween.kill()
@@ -104,6 +105,8 @@ func begin_portal_transition(room_a: DioramaRoom, room_b: DioramaRoom, blend_t: 
 	_portal_blend_active = true
 	_portal_control_started = true
 	_room = null
+	_has_focus_anchor = false
+	_position_velocity = Vector3.ZERO
 	_apply_portal_camera_values()
 
 
@@ -120,6 +123,8 @@ func commit_portal_transition(room: DioramaRoom) -> void:
 	_portal_room_a = null
 	_portal_room_b = null
 	_room = room
+	_has_focus_anchor = false
+	_position_velocity = Vector3.ZERO
 	if _room != null and not lock_camera_scale:
 		camera_size = _room.get_camera_size()
 		camera_distance = _room.get_camera_distance()
