@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_switch_cooldown = maxf(_switch_cooldown - delta, 0.0)
-	if _active_portal_has_control():
+	if _active_portal_is_engaged():
 		_refresh_active_portal_sample()
 		return
 	var zone := _zone_containing_player()
@@ -133,6 +133,8 @@ func _room_by_id(room_id: StringName) -> DioramaRoom:
 func _on_zone_entered(body: Node3D, room: DioramaRoom) -> void:
 	if body != player:
 		return
+	if _active_portal_is_engaged():
+		return
 	var zone := _zone_containing_player()
 	_activate_zone(zone if zone != null else room, false)
 
@@ -146,6 +148,8 @@ func _on_zone_exited(body: Node3D, _room: DioramaRoom) -> void:
 	if tree == null:
 		return
 	await tree.physics_frame
+	if _active_portal_is_engaged():
+		return
 	var zone := _zone_containing_player()
 	if zone != null:
 		_activate_zone(zone, false)
@@ -153,6 +157,8 @@ func _on_zone_exited(body: Node3D, _room: DioramaRoom) -> void:
 
 func _on_portal_state_changed(portal) -> void:
 	if not _portal_relevant_to_current_room(portal):
+		return
+	if portal.has_method("is_engaged") and not portal.is_engaged():
 		return
 	active_portal = portal
 	current_portal_id = portal.portal_id
@@ -178,12 +184,21 @@ func _on_portal_settled(portal, room_id: StringName, shot_id: StringName) -> voi
 	_activate_zone(target_room, false)
 	_switch_cooldown = maxf(_switch_cooldown, 0.45)
 	portal_settled.emit(portal, from_room, target_room)
+	active_portal = null
 
 
 func _active_portal_has_control() -> bool:
 	if active_portal == null or not is_instance_valid(active_portal):
 		return false
 	return active_portal.has_camera_control()
+
+
+func _active_portal_is_engaged() -> bool:
+	if active_portal == null or not is_instance_valid(active_portal):
+		return false
+	if active_portal.has_method("is_engaged"):
+		return active_portal.is_engaged()
+	return _active_portal_has_control()
 
 
 func _refresh_active_portal_sample() -> void:

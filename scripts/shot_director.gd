@@ -20,10 +20,29 @@ var dead_zone_state := "Idle"
 var occluder_count := 0
 var occluder_names: Array[String] = []
 
+var visibility_owner_id: StringName = &""
+var preview_room_id: StringName = &""
+var previous_trace_room_id: StringName = &""
+var current_room_count := 0
+var portal_engaged := false
+var portal_direction := 0
+var portal_lateral_distance := 0.0
+
+var camera_transition_active := false
+var camera_transition_elapsed := 0.0
+var camera_transition_duration := 0.75
+var camera_transition_direction := 0
+var camera_transition_t := 0.0
+
 var _rooms: Array[DioramaRoom] = []
 var _rooms_by_id: Dictionary = {}
 var _fade_original_materials: Dictionary = {}
 var _fade_current_alpha: Dictionary = {}
+var _camera_transition_target_t := 0.0
+var _active_portal_origin_side := -1
+var _active_portal_owner_side := -1
+var _pending_commit_room: DioramaRoom
+var _last_presentation_key := ""
 
 
 func _ready() -> void:
@@ -31,8 +50,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if active_portal != null and is_instance_valid(active_portal) and active_portal.has_camera_control():
-		apply_portal_profile(active_portal)
+	_refresh_portal_continuous_state()
+	_advance_camera_transition(delta)
 	_update_camera_owner()
 	_update_movement_debug()
 	_update_occlusion_fade(delta)
@@ -60,18 +79,24 @@ func set_active_room(room_id: StringName, immediate := false) -> void:
 		return
 
 	active_portal = null
+	_pending_commit_room = null
+	camera_transition_active = false
+	camera_transition_t = 0.0
+	_camera_transition_target_t = 0.0
 	active_room = room
 	room.set_active_shot(room.default_shot_id)
 	active_shot_id = room.active_shot_id
 	current_visibility_state = "Current"
 	camera_owner = "Shot"
+	visibility_owner_id = room.room_id
+	preview_room_id = &""
+	previous_trace_room_id = &""
+	_last_presentation_key = ""
 	if overview_enabled:
 		apply_overview_profile()
 	else:
 		apply_camera_profile(room, immediate)
-		apply_visibility_profile(room)
-		apply_cutaway_profile([room])
-		apply_light_profile(room)
+		_apply_single_current_presentation(room)
 	presentation_changed.emit(room.room_id, active_shot_id, current_visibility_state)
 
 
@@ -83,63 +108,21 @@ func apply_camera_profile(room: DioramaRoom, immediate := false) -> void:
 
 
 func apply_portal_profile(portal) -> void:
-	if portal == null:
-		return
-	var room_a := _room_by_id(portal.room_a_id)
-	var room_b := _room_by_id(portal.room_b_id)
-	if room_a == null or room_b == null:
-		return
-
-	active_portal = portal
-	room_a.set_active_shot(portal.shot_a_id)
-	room_b.set_active_shot(portal.shot_b_id)
-	active_shot_id = portal.shot_a_id if portal.blend_t < 0.5 else portal.shot_b_id
-	if portal.shot_a_id == portal.shot_b_id:
-		active_shot_id = portal.shot_a_id
-
-	if camera_rig != null:
-		camera_rig.set_portal_blend(room_a, room_b, portal.blend_t)
-	camera_owner = "Portal"
-	_apply_portal_visibility(portal, room_a, room_b)
-	apply_cutaway_profile([room_a, room_b])
-	_apply_portal_light_profile(portal, room_a, room_b)
-	presentation_changed.emit(current_room_id(), active_shot_id, current_visibility_state)
+	_begin_or_update_portal_control(portal)
 
 
 func apply_visibility_profile(room: DioramaRoom) -> void:
-	for candidate in _rooms:
-		if candidate == room:
-			_set_room_visibility(candidate, "Current", "")
-		elif candidate.room_id == room.previous_neighbor_id:
-			_set_room_visibility(candidate, "Adjacent", "NextAdjacent")
-		elif candidate.room_id == room.next_neighbor_id:
-			_set_room_visibility(candidate, "Adjacent", "PreviousAdjacent")
-		else:
-			_set_room_visibility(candidate, "Hidden", "")
+	_apply_single_current_presentation(room)
 
 
 func apply_cutaway_profile(current_rooms: Array[DioramaRoom]) -> void:
-	for candidate in _rooms:
-		_set_path_list_visible(candidate, candidate.main_walls, true)
-		_set_path_list_visible(candidate, candidate.transition_walls, true)
-		_set_path_list_visible(candidate, candidate.cutaway_walls, true)
-
-	for room in current_rooms:
-		if room == null:
-			continue
-		_set_path_list_visible(room, room.cutaway_walls, false)
-		_set_path_list_visible(room, room.main_walls, true)
-		_set_path_list_visible(room, room.transition_walls, true)
+	var owner := current_rooms[0] if not current_rooms.is_empty() else null
+	_apply_cutaway_for_owner(owner)
 
 
 func apply_light_profile(room: DioramaRoom) -> void:
 	for candidate in _rooms:
-		if candidate == room:
-			candidate.set_light_ratio(1.0, room.get_camera_transition_duration())
-		elif candidate.room_id == room.previous_neighbor_id or candidate.room_id == room.next_neighbor_id:
-			candidate.set_light_ratio(0.30, room.get_camera_transition_duration())
-		else:
-			candidate.set_light_ratio(0.02, room.get_camera_transition_duration())
+		candidate.set_light_ratio(1.0 if candidate == room else 0.02, room.get_camera_transition_duration())
 
 
 func set_overview_enabled(enabled: bool) -> void:
@@ -164,7 +147,7 @@ func cycle_camera_profile() -> void:
 
 func apply_overview_profile() -> void:
 	for room in _rooms:
-		_set_room_visibility(room, "Current", "")
+		_set_room_visibility(room, "Current")
 		room.set_light_ratio(0.68, 0.18)
 		_set_path_list_visible(room, room.cutaway_walls, true)
 	if camera_rig != null:
@@ -172,6 +155,7 @@ func apply_overview_profile() -> void:
 		camera_rig.camera_distance = 34.0
 	current_visibility_state = "Overview"
 	camera_owner = "Overview"
+	_update_current_room_count()
 
 
 func current_room_id() -> StringName:
@@ -189,7 +173,7 @@ func portal_signed_distance() -> float:
 
 
 func portal_blend_t() -> float:
-	return active_portal.blend_t if active_portal != null else 0.0
+	return active_portal.blend_t if active_portal != null else camera_transition_t
 
 
 func _collect_rooms() -> void:
@@ -211,81 +195,244 @@ func _room_by_id(room_id: StringName) -> DioramaRoom:
 	return _rooms_by_id[key] as DioramaRoom
 
 
+func _room_for_side(portal, side: int) -> DioramaRoom:
+	return _room_by_id(portal.room_a_id if side < 0 else portal.room_b_id)
+
+
+func _shot_for_side(portal, side: int) -> StringName:
+	return portal.shot_a_id if side < 0 else portal.shot_b_id
+
+
 func _on_room_changed(room: DioramaRoom) -> void:
-	if room != null and active_portal == null:
+	if room != null and active_portal == null and not camera_transition_active:
 		set_active_room(room.room_id, false)
 
 
 func _on_portal_state_changed(portal) -> void:
 	if portal == null:
 		return
-	if portal.has_camera_control():
-		apply_portal_profile(portal)
+	if active_portal == portal and portal.has_method("is_engaged") and not portal.is_engaged():
+		_prepare_portal_settled_commit(portal, portal.last_settled_side)
+		return
+	if portal.has_method("is_engaged") and portal.is_engaged():
+		_begin_or_update_portal_control(portal)
 
 
 func _on_portal_settled(portal, _from_room: DioramaRoom, to_room: DioramaRoom) -> void:
 	if to_room == null:
 		return
-	active_portal = null
-	to_room.set_active_shot(portal.current_shot_id())
 	active_room = to_room
+	to_room.set_active_shot(portal.current_shot_id())
 	active_shot_id = to_room.active_shot_id
-	current_visibility_state = "Current"
-	camera_owner = "Shot"
-	apply_camera_profile(to_room, false)
-	apply_visibility_profile(to_room)
-	apply_cutaway_profile([to_room])
-	apply_light_profile(to_room)
-	presentation_changed.emit(to_room.room_id, active_shot_id, current_visibility_state)
+	_prepare_portal_settled_commit(portal, portal.last_settled_side)
+	_apply_single_current_presentation(to_room)
+	presentation_changed.emit(to_room.room_id, active_shot_id, "Current")
 
 
-func _apply_portal_visibility(portal, room_a: DioramaRoom, room_b: DioramaRoom) -> void:
-	for candidate in _rooms:
-		if candidate == room_a or candidate == room_b:
-			_set_room_visibility(candidate, "Current", "")
-		else:
-			_set_room_visibility(candidate, "Hidden", "")
-	if portal.state == &"APPROACHING_FROM_A":
-		_set_room_visibility(room_a, "Current", "")
-		_set_room_visibility(room_b, "Adjacent", "PreviousAdjacent")
-	elif portal.state == &"APPROACHING_FROM_B":
-		_set_room_visibility(room_b, "Current", "")
-		_set_room_visibility(room_a, "Adjacent", "NextAdjacent")
-	current_visibility_state = String(portal.state)
+func _begin_or_update_portal_control(portal) -> void:
+	if portal == null:
+		return
+	var room_a := _room_by_id(portal.room_a_id)
+	var room_b := _room_by_id(portal.room_b_id)
+	if room_a == null or room_b == null:
+		return
+
+	var new_portal: bool = active_portal != portal
+	active_portal = portal
+	portal_engaged = portal.is_engaged() if portal.has_method("is_engaged") else portal.has_camera_control()
+	portal_direction = portal.portal_direction
+	portal_lateral_distance = portal.lateral_distance
+	room_a.set_active_shot(portal.shot_a_id)
+	room_b.set_active_shot(portal.shot_b_id)
+
+	if new_portal:
+		_active_portal_origin_side = portal.origin_side
+		_active_portal_owner_side = portal.origin_side
+		camera_transition_t = 0.0 if portal.origin_side < 0 else 1.0
+		_camera_transition_target_t = 1.0 if portal.origin_side < 0 else 0.0
+		camera_transition_elapsed = camera_transition_t * camera_transition_duration
+		camera_transition_direction = 1 if _camera_transition_target_t > camera_transition_t else -1
+		camera_transition_active = true
+		_pending_commit_room = null
+		if camera_rig != null:
+			camera_rig.begin_portal_transition(room_a, room_b, _ease_camera_t(camera_transition_t))
+	else:
+		_update_portal_camera_target(portal)
+
+	active_shot_id = portal.shot_a_id if camera_transition_t < 0.5 else portal.shot_b_id
+	if portal.shot_a_id == portal.shot_b_id:
+		active_shot_id = portal.shot_a_id
+	camera_owner = "Portal"
+	_apply_portal_visibility_if_needed(portal, true)
 
 
-func _apply_portal_light_profile(portal, room_a: DioramaRoom, room_b: DioramaRoom) -> void:
-	var t: float = portal.blend_t
+func _refresh_portal_continuous_state() -> void:
+	if active_portal == null or not is_instance_valid(active_portal):
+		portal_engaged = false
+		portal_direction = 0
+		portal_lateral_distance = 0.0
+		return
+	portal_engaged = active_portal.is_engaged() if active_portal.has_method("is_engaged") else active_portal.has_camera_control()
+	portal_direction = active_portal.portal_direction
+	portal_lateral_distance = active_portal.lateral_distance
+	if portal_engaged:
+		_update_portal_camera_target(active_portal)
+		_apply_portal_visibility_if_needed(active_portal, false)
+
+
+func _update_portal_camera_target(portal) -> void:
+	if _pending_commit_room != null:
+		_camera_transition_target_t = 0.0 if portal.last_settled_side < 0 else 1.0
+		return
+	if portal.movement_direction > 0:
+		_camera_transition_target_t = 1.0
+	elif portal.movement_direction < 0:
+		_camera_transition_target_t = 0.0
+	elif portal.portal_direction > 0:
+		_camera_transition_target_t = 1.0
+	elif portal.portal_direction < 0:
+		_camera_transition_target_t = 0.0
+	camera_transition_direction = 1 if _camera_transition_target_t > camera_transition_t else (-1 if _camera_transition_target_t < camera_transition_t else 0)
+
+
+func _apply_portal_visibility_if_needed(portal, force := false) -> void:
+	var owner_side := _active_portal_owner_side
+	if portal.signed_distance > portal.handoff_distance:
+		owner_side = 1
+	elif portal.signed_distance < -portal.handoff_distance:
+		owner_side = -1
+
+	var owner := _room_for_side(portal, owner_side)
+	var other_side := 1 if owner_side < 0 else -1
+	var other := _room_for_side(portal, other_side)
+	if owner == null:
+		return
+
+	var other_state := "NextPreview"
+	if owner_side != _active_portal_origin_side:
+		other_state = "PreviousTrace"
+
+	var key := "%s:%s:%s:%s" % [portal.portal_id, owner.room_id, other.room_id if other != null else "", other_state]
+	if not force and key == _last_presentation_key:
+		return
+	_last_presentation_key = key
+	_active_portal_owner_side = owner_side
+	visibility_owner_id = owner.room_id
+	preview_room_id = other.room_id if other != null and other_state == "NextPreview" else &""
+	previous_trace_room_id = other.room_id if other != null and other_state == "PreviousTrace" else &""
+	active_room = owner
+	active_shot_id = _shot_for_side(portal, owner_side)
+	if portal.shot_a_id == portal.shot_b_id:
+		active_shot_id = portal.shot_a_id
+
 	for room in _rooms:
-		if room == room_a:
-			room.set_light_ratio(lerpf(1.0, 0.42, t), 0.10)
-		elif room == room_b:
-			room.set_light_ratio(lerpf(0.42, 1.0, t), 0.10)
+		if room == owner:
+			_set_room_visibility(room, "Current")
+		elif room == other:
+			_set_room_visibility(room, other_state)
 		else:
-			room.set_light_ratio(0.02, 0.10)
+			_set_room_visibility(room, "Hidden")
+	_apply_cutaway_for_owner(owner)
+	_apply_visibility_lights(owner, other, other_state)
+	current_visibility_state = "Portal:%s" % other_state
+	_update_current_room_count()
+	presentation_changed.emit(owner.room_id, active_shot_id, current_visibility_state)
 
 
-func _set_room_visibility(room: DioramaRoom, state: String, adjacent_group_name: String) -> void:
+func _prepare_portal_settled_commit(portal, side: int) -> void:
+	var target_room := _room_for_side(portal, side)
+	if target_room == null:
+		return
+	_pending_commit_room = target_room
+	_camera_transition_target_t = 0.0 if side < 0 else 1.0
+	camera_transition_direction = 1 if _camera_transition_target_t > camera_transition_t else (-1 if _camera_transition_target_t < camera_transition_t else 0)
+	camera_transition_active = true
+
+
+func _advance_camera_transition(delta: float) -> void:
+	if not camera_transition_active:
+		return
+	var previous_t := camera_transition_t
+	var step := delta / maxf(camera_transition_duration, 0.001)
+	if camera_transition_t < _camera_transition_target_t:
+		camera_transition_t = minf(camera_transition_t + step, _camera_transition_target_t)
+	elif camera_transition_t > _camera_transition_target_t:
+		camera_transition_t = maxf(camera_transition_t - step, _camera_transition_target_t)
+	camera_transition_elapsed = camera_transition_t * camera_transition_duration
+	camera_transition_direction = 1 if camera_transition_t > previous_t else (-1 if camera_transition_t < previous_t else 0)
+
+	if camera_rig != null:
+		camera_rig.update_portal_transition(_ease_camera_t(camera_transition_t))
+
+	if absf(camera_transition_t - _camera_transition_target_t) <= 0.001 and _pending_commit_room != null:
+		if camera_rig != null:
+			camera_rig.commit_portal_transition(_pending_commit_room)
+		active_portal = null
+		active_room = _pending_commit_room
+		active_shot_id = active_room.active_shot_id
+		visibility_owner_id = active_room.room_id
+		preview_room_id = &""
+		previous_trace_room_id = &""
+		_pending_commit_room = null
+		camera_transition_active = false
+		camera_owner = "Shot"
+		current_visibility_state = "Current"
+		presentation_changed.emit(active_room.room_id, active_shot_id, current_visibility_state)
+
+
+func _ease_camera_t(t: float) -> float:
+	return smoothstep(0.0, 1.0, clampf(t, 0.0, 1.0))
+
+
+func _apply_single_current_presentation(room: DioramaRoom) -> void:
+	if room == null:
+		return
+	visibility_owner_id = room.room_id
+	preview_room_id = &""
+	previous_trace_room_id = &""
+	for candidate in _rooms:
+		_set_room_visibility(candidate, "Current" if candidate == room else "Hidden")
+	_apply_cutaway_for_owner(room)
+	_apply_visibility_lights(room, null, "Hidden")
+	_update_current_room_count()
+
+
+func _apply_cutaway_for_owner(owner: DioramaRoom) -> void:
+	for candidate in _rooms:
+		_set_path_list_visible(candidate, candidate.main_walls, true)
+		_set_path_list_visible(candidate, candidate.transition_walls, true)
+		_set_path_list_visible(candidate, candidate.cutaway_walls, true)
+
+	if owner != null:
+		_set_path_list_visible(owner, owner.cutaway_walls, false)
+		_set_path_list_visible(owner, owner.main_walls, true)
+		_set_path_list_visible(owner, owner.transition_walls, true)
+
+
+func _apply_visibility_lights(current: DioramaRoom, secondary: DioramaRoom, secondary_state: String) -> void:
+	for room in _rooms:
+		if room == current:
+			room.set_light_ratio(1.0, 0.12)
+		elif room == secondary and secondary_state == "NextPreview":
+			room.set_light_ratio(0.22, 0.12)
+		elif room == secondary and secondary_state == "PreviousTrace":
+			room.set_light_ratio(0.12, 0.12)
+		else:
+			room.set_light_ratio(0.02, 0.12)
+
+
+func _set_room_visibility(room: DioramaRoom, state: String) -> void:
 	room.set_meta(&"visibility_state", state)
 
 	if room.visuals != null:
 		room.visuals.visible = state == "Current"
 
 	if room.visibility_groups != null:
-		room.visibility_groups.visible = true
+		room.visibility_groups.visible = false
 		for child in room.visibility_groups.get_children():
 			var child_node := child as Node3D
-			if child_node == null:
-				continue
-			child_node.visible = false
-		if state == "Current":
-			var current_group := room.visibility_groups.get_node_or_null("Current") as Node3D
-			if current_group != null:
-				current_group.visible = true
-		elif state == "Adjacent" and adjacent_group_name != "":
-			var adjacent_group := room.visibility_groups.get_node_or_null(adjacent_group_name) as Node3D
-			if adjacent_group != null:
-				adjacent_group.visible = true
+			if child_node != null:
+				child_node.visible = false
 
 	for extra_name in ["Shared", "BeforeState", "AfterState"]:
 		var extra_node := room.get_node_or_null(extra_name) as Node3D
@@ -302,10 +449,19 @@ func _set_path_list_visible(room: DioramaRoom, paths: Array[NodePath], visible: 
 			node.visible = visible
 
 
+func _update_current_room_count() -> void:
+	current_room_count = 0
+	for room in _rooms:
+		if String(room.get_meta(&"visibility_state", "Hidden")) == "Current":
+			current_room_count += 1
+	if current_room_count > 1:
+		push_error("Current Room Count > 1")
+
+
 func _update_camera_owner() -> void:
 	if overview_enabled:
 		camera_owner = "Overview"
-	elif active_portal != null and active_portal.has_camera_control():
+	elif active_portal != null or camera_transition_active:
 		camera_owner = "Portal"
 	else:
 		camera_owner = "Shot"

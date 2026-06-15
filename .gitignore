@@ -9,6 +9,7 @@ debug_screenshots/
 *.zip
 review/SCREENSHOTS/
 review/VIDEOS/
+review/P0_RAW_TEST_LOGS/
 
 # Local duplicate/prototype run artifacts
 MirrorLoverPrototype/

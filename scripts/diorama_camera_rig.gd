@@ -13,6 +13,7 @@ var _portal_room_a: DioramaRoom
 var _portal_room_b: DioramaRoom
 var _portal_blend_t := 0.0
 var _portal_blend_active := false
+var _portal_control_started := false
 var _position_velocity := Vector3.ZERO
 var _focus_anchor := Vector3.ZERO
 var _has_camera_position := false
@@ -43,6 +44,7 @@ func set_room_context(room: DioramaRoom, immediate := false) -> void:
 	var room_changed := _room != room
 	_room = room
 	_portal_blend_active = false
+	_portal_control_started = false
 	var target_size := camera_size
 	var target_distance := camera_distance
 	var duration := 0.65
@@ -77,20 +79,55 @@ func set_room_context(room: DioramaRoom, immediate := false) -> void:
 
 
 func set_portal_blend(room_a: DioramaRoom, room_b: DioramaRoom, blend_t: float) -> void:
+	begin_portal_transition(room_a, room_b, blend_t)
+	update_portal_transition(blend_t)
+
+
+func begin_portal_transition(room_a: DioramaRoom, room_b: DioramaRoom, blend_t: float) -> void:
 	if room_a == null or room_b == null:
 		return
+	if _camera_tween != null:
+		_camera_tween.kill()
+		_camera_tween = null
 	_portal_room_a = room_a
 	_portal_room_b = room_b
 	_portal_blend_t = clampf(blend_t, 0.0, 1.0)
 	_portal_blend_active = true
-	_has_focus_anchor = false
-	camera_size = lerpf(room_a.get_camera_size(), room_b.get_camera_size(), _portal_blend_t)
-	camera_distance = lerpf(room_a.get_camera_distance(), room_b.get_camera_distance(), _portal_blend_t)
+	_portal_control_started = true
+	_room = null
+	_apply_portal_camera_values()
+
+
+func update_portal_transition(blend_t: float) -> void:
+	if not _portal_blend_active or _portal_room_a == null or _portal_room_b == null:
+		return
+	_portal_blend_t = clampf(blend_t, 0.0, 1.0)
+	_apply_portal_camera_values()
+
+
+func commit_portal_transition(room: DioramaRoom) -> void:
+	_portal_blend_active = false
+	_portal_control_started = false
+	_portal_room_a = null
+	_portal_room_b = null
+	_room = room
+	if _room != null:
+		camera_size = _room.get_camera_size()
+		camera_distance = _room.get_camera_distance()
+	_lock_camera()
+
+
+func _apply_portal_camera_values() -> void:
+	if _portal_room_a == null or _portal_room_b == null:
+		return
+	camera_size = lerpf(_portal_room_a.get_camera_size(), _portal_room_b.get_camera_size(), _portal_blend_t)
+	camera_distance = lerpf(_portal_room_a.get_camera_distance(), _portal_room_b.get_camera_distance(), _portal_blend_t)
 	_lock_camera()
 
 
 func clear_portal_blend(room: DioramaRoom, immediate := false) -> void:
 	_portal_blend_active = false
+	_portal_control_started = false
 	_portal_room_a = null
 	_portal_room_b = null
 	set_room_context(room, immediate)

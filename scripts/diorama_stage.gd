@@ -1219,8 +1219,11 @@ func _update_debug_ui() -> void:
 	var portal_room_a := "None"
 	var portal_room_b := "None"
 	var signed_distance := 0.0
+	var lateral_distance := 0.0
 	var blend_t := 0.0
 	var visibility := "Hidden"
+	var portal_is_engaged := false
+	var portal_direction := 0
 	if _manager != null and _manager.current_room != null:
 		room_name = String(_manager.current_room.room_id)
 		previous = String(_manager.current_room.previous_neighbor_id)
@@ -1233,6 +1236,9 @@ func _update_debug_ui() -> void:
 		if _manager.active_portal != null and is_instance_valid(_manager.active_portal):
 			portal_room_a = String(_manager.active_portal.room_a_id)
 			portal_room_b = String(_manager.active_portal.room_b_id)
+			lateral_distance = _manager.active_portal.lateral_distance
+			portal_is_engaged = _manager.active_portal.is_engaged() if _manager.active_portal.has_method("is_engaged") else _manager.active_portal.has_camera_control()
+			portal_direction = _manager.active_portal.portal_direction
 	var camera_profile := "None"
 	var camera_size := 0.0
 	var shot_profile := "None"
@@ -1241,6 +1247,12 @@ func _update_debug_ui() -> void:
 	var dead_zone := "Idle"
 	var camera_owner := "None"
 	var occluders := "None"
+	var visibility_owner := "None"
+	var preview_room := "None"
+	var previous_trace_room := "None"
+	var camera_transition_t := 0.0
+	var camera_transition_direction := 0
+	var current_room_count := 0
 	if _director != null and _director.active_room != null:
 		camera_profile = String(_director.active_room.room_id)
 		camera_size = _director.active_room.get_camera_size()
@@ -1250,17 +1262,31 @@ func _update_debug_ui() -> void:
 		dead_zone = _director.dead_zone_state
 		camera_owner = _director.camera_owner
 		occluders = ",".join(_director.occluder_names) if _director.occluder_count > 0 else "None"
+		visibility_owner = String(_director.visibility_owner_id)
+		preview_room = String(_director.preview_room_id)
+		previous_trace_room = String(_director.previous_trace_room_id)
+		camera_transition_t = _director.camera_transition_t
+		camera_transition_direction = _director.camera_transition_direction
+		current_room_count = _director.current_room_count
 	var pos := _player.global_position
 	var hall_state := "AfterState" if _hall_after_accident else "BeforeState"
-	_debug_label.text = "Current Room: %s\nActive Shot: %s\nActive Portal: %s\nPortal State: %s\nRoom A: %s\nRoom B: %s\nSigned Distance: %.2f\nBlend T: %.2f\nCamera Size: %.2f\nPlayer Position: %.2f, %.2f, %.2f\nPrevious Neighbor: %s\nNext Neighbor: %s\nVisibility State: %s\nMovement Direction: %s\nLook Ahead Offset: %.2f, %.2f, %.2f\nDead Zone State: %s\nCamera Owner: %s\nOccluder Count: %d\nOccluder Names: %s\nNearest Threshold: %s\nCremationHall State: %s\nF5 Boundary  F6 Accident  F7 Collision  F8 Shot/DeadZone  F9 Overview  F10 Occlusion  F11 Scale" % [
+	_debug_label.text = "Current Room: %s\nVisibility Owner: %s\nActive Shot: %s\nActive Portal: %s\nPortal Engaged: %s\nPortal State: %s\nPortal Direction: %d\nRoom A: %s\nRoom B: %s\nSigned Distance: %.2f\nLateral Distance: %.2f\nCamera Transition T: %.2f\nCamera Transition Direction: %d\nCurrent Room Count: %d\nPreview Room: %s\nPrevious Trace Room: %s\nCamera Size: %.2f\nPlayer Position: %.2f, %.2f, %.2f\nPrevious Neighbor: %s\nNext Neighbor: %s\nVisibility State: %s\nMovement Direction: %s\nLook Ahead Offset: %.2f, %.2f, %.2f\nDead Zone State: %s\nCamera Owner: %s\nOccluder Count: %d\nOccluder Names: %s\nNearest Threshold: %s\nCremationHall State: %s\nF5 Boundary  F6 Accident  F7 Collision  F8 Shot/DeadZone  F9 Overview  F10 Occlusion  F11 Scale" % [
 		room_name,
+		visibility_owner,
 		shot_profile,
 		portal,
+		str(portal_is_engaged),
 		portal_state,
+		portal_direction,
 		portal_room_a,
 		portal_room_b,
 		signed_distance,
-		blend_t,
+		lateral_distance,
+		camera_transition_t,
+		camera_transition_direction,
+		current_room_count,
+		preview_room,
+		previous_trace_room,
 		camera_size,
 		pos.x,
 		pos.y,
@@ -2176,8 +2202,8 @@ func _validate_sequence_test() -> void:
 	if _auto_sequence_name == "corridor_garden_return_test":
 		var garden := _room_by_id(&"SmallGarden")
 		var garden_visibility := String(garden.get_meta(&"visibility_state", "Unknown")) if garden != null else "Missing"
-		if garden_visibility != "Adjacent":
-			_fail_sequence_test("garden_visibility expected=Adjacent actual=%s" % garden_visibility)
+		if garden_visibility != "Hidden":
+			_fail_sequence_test("garden_visibility expected=Hidden actual=%s" % garden_visibility)
 			return
 
 	if _auto_sequence_name == "tree_occlusion_test":
@@ -2219,6 +2245,8 @@ func _reset_test_metrics() -> void:
 
 func _update_test_metrics(delta: float) -> bool:
 	_test_metric_elapsed += delta
+	if _director != null and _director.current_room_count > 1:
+		return false
 	var room_id := _manager.current_room.room_id if _manager != null and _manager.current_room != null else &""
 	if _test_metric_last_room == &"":
 		_test_metric_last_room = room_id
@@ -2282,9 +2310,13 @@ func _tree_collision_exists() -> bool:
 
 
 func _current_cutaway_walls_hidden() -> bool:
-	if _manager == null or _manager.current_room == null:
+	var room: DioramaRoom = null
+	if _director != null and _director.visibility_owner_id != &"":
+		room = _room_by_id(_director.visibility_owner_id)
+	if room == null and _manager != null:
+		room = _manager.current_room
+	if room == null:
 		return false
-	var room := _manager.current_room
 	for path in room.cutaway_walls:
 		var node := room.get_node_or_null(path) as Node3D
 		if node != null and node.visible:
