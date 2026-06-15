@@ -5,6 +5,8 @@
 # Logs and transient run output
 logs/
 *.log
+*.avi
+*.mp4
 debug_screenshots/
 *.zip
 review/SCREENSHOTS/
