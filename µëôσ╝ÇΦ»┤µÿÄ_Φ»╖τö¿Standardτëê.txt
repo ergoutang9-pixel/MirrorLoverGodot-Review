@@ -1,0 +1,19 @@
+# 镜中情人 Godot 打开说明
+
+请用 Godot Standard 版打开本项目，不要用 Mono 版。
+
+原因：
+- 当前项目只使用 GDScript，没有 C#。
+- Mono 版需要 dotnet / .NET SDK，当前项目不需要这些额外环境。
+
+本机 Godot Standard 版位置：
+C:\Users\Administrator\Documents\Godot_4.6.3\Godot_v4.6.3-stable_win64.exe
+
+项目位置：
+C:\Users\Administrator\Documents\镜中情人\MIRRORLOVER\project.godot
+
+打开方式：
+1. 双击本目录里的“打开最新版游戏.bat”。
+2. 或者打开上面的 Godot Standard 版，导入本目录里的 project.godot。
+
+Standard 版第一次打开会重新导入资源。

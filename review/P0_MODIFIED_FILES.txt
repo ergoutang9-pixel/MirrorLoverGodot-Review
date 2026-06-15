@@ -1,0 +1,8 @@
+scripts/diorama_camera_rig.gd
+scripts/diorama_room_manager.gd
+scripts/diorama_stage.gd
+scripts/room_portal_3d.gd
+scripts/shot_director.gd
+review/P0_FIX_SUMMARY.md
+review/P0_TEST_RESULTS.txt
+review/P0_MODIFIED_FILES.txt

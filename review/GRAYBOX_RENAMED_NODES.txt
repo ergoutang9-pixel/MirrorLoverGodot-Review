@@ -1,0 +1,23 @@
+Old Name | New Name | Reason
+Floor | EarRoom_Floor / RearCorridor_Floor / Crossroad_TurnFloor / CremationHall_Floor | Floors now identify their room and function
+WestWall | EarRoom_WorkDeskWall | Wall purpose is tied to desk side
+NorthWall | EarRoom_BedBackWall / CremationHall_FurnaceFunctionalWall | Wall purpose is tied to room landmark/function
+EastWall | EarRoom_DoorSideCutawayWall / CremationHall_EquipmentSideWall | Wall purpose and cutaway role clarified
+SouthDoorWestJamb | EarRoom_DoorFrame_LeftPier | Door pier role clarified
+SouthDoorEastJamb | EarRoom_DoorFrame_RightPier | Door pier role clarified
+SingleBed | EarRoom_Bed | Prop naming standardized
+WorkDesk | EarRoom_WorkDesk | Prop naming standardized
+NorthDormWall_Left/Mid/Right | RearCorridor_DormWall_Left/Mid/Right | Corridor wall role clarified
+OuterRailing_Left/Mid | RearCorridor_OuterRailing_Left/Mid | Railing role clarified
+GardenGatePosts | Garden_CorridorGateFrame | Gate role clarified
+Trunk/FarCanopy/NearCanopy/LowBranches | Garden_StarfruitTree_Trunk/FarCanopy/NearCanopy/LowBranches | Tree parts support occlusion logic
+TreeCollision | Garden_StarfruitTree_TreeCollision | Collision purpose clarified
+NorthShortWall | Crossroad_TurnWall_Far | Turn wall purpose clarified
+CremationPinchNorth/South | Crossroad_CremationApproach_NorthPier/SouthPier | Porch preview purpose clarified
+PortalLintel | CremationEntrance_DoorLintel | Door lintel role clarified
+BodyTable | CremationHall_MortuaryTable | Prop purpose and real scale clarified
+FurnaceBody | CremationHall_FurnaceBody | Furnace assembly naming standardized
+FurnaceChimney | CremationHall_Chimney | Furnace assembly naming standardized
+WorkTable | CremationHall_WorkTable | Prop purpose and scale clarified
+ControlPanel | CremationHall_ControlPanel | Functional equipment naming standardized
+LaoZhangNPC | CremationHall_LaoZhangNPC | Character placement clarified
