@@ -1,0 +1,31 @@
+相对基线 company/feature/prologue-presentation-v4 @ 34cfa4b 的修改文件：
+
+scripts/diorama_room.gd
+- 增加 spatial_unit_id，用于标记 A/B/C 连续空间单元。
+
+scripts/diorama_stage.gd
+- 接入 DoorState3D。
+- 新增 EarRoom_Door_ToCorridor 实体门。
+- 增加空间单元映射。
+- 增加 B 单元连续铺地。
+- 增加 C 单元入口缓冲、侧边工作带、腕牌登记点。
+- 增加 v5.1 连续空间专项自动测试。
+
+scripts/door_state_3d.gd
+- 新增门状态组件。
+
+scripts/shot_director.gd
+- 增加 continuous_spatial_units。
+- Room 逻辑状态不再隐藏完整 room.visuals。
+- 非当前空间改为灯光层级表达。
+- 同一空间单元保持更高辅助亮度。
+
+tests/SPATIAL_CAMERA_AUTOMATION.md
+- 补充 8 个新增 v5.1 专项测试入口说明。
+
+review/OVERNIGHT_SPATIAL_REFACTOR_SUMMARY.txt
+review/OVERNIGHT_MODIFIED_FILES.txt
+review/OVERNIGHT_TEST_RESULTS.txt
+review/OVERNIGHT_KNOWN_ISSUES.txt
+review/OVERNIGHT_NEXT_STEPS.txt
+- 本轮交付报告。

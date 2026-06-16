@@ -1,0 +1,27 @@
+已知问题与保留风险：
+
+1. 本轮没有生成截图、视频或 ZIP。
+- 原因：用户本轮明确要求不要截图和测试交付物，只要继续开发并同步 Git。
+- 自动测试已运行，结果记录在 OVERNIGHT_TEST_RESULTS.txt。
+
+2. 动态切面仍是轻量实现。
+- 当前已保证当前 Room cutaway walls 隐藏、主墙和 transition walls 保留。
+- 已新增 occlusion_rotation_regression_test，确认相机 yaw 改变后花园切面与树冠遮挡组不破坏。
+- 但还没有完整实现按每段墙法线和 Camera 射线自动判定所有近墙/屋顶的系统。
+
+3. EarRoom door 目前采用靠近自动开门。
+- DoorState3D 已有完整状态和碰撞启停。
+- 为保留现有路线自动测试，本轮没有要求玩家手动按键开门。
+- 后续如果需要剧情锁门，可以把 auto-open 替换为交互或剧情事件驱动。
+
+4. Room Hidden 逻辑仍作为状态名存在。
+- v5.1 要求消灭整房显隐，而不是删除逻辑 Zone。
+- 当前 visibility_state 仍用于 debug、测试和逻辑判断；但不会再隐藏完整 room.visuals。
+
+5. C 单元的“入口内侧”目前通过 CremationEntrance 门槛与 CremationHall_EntryBufferFloor 衔接表达。
+- 没有新增单独的 EntranceInside Room。
+- 这样避免把工作点拆成更多 Room，也保留原有 Portal 和路线稳定性。
+
+6. 灯光层级是临时灰盒级处理。
+- 当前空间亮度最高，同一空间单元辅助亮，远端空间低亮。
+- 后续夜间氛围、美术灯光、雨效等不在本轮范围内。

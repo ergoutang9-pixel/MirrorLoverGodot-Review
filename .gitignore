@@ -1,0 +1,20 @@
+# Godot editor/cache output
+.godot/
+.godot_backup_*/
+
+# Logs and transient run output
+logs/
+*.log
+debug_screenshots/
+*.zip
+review/SCREENSHOTS/
+review/VIDEOS/
+review/P0_RAW_TEST_LOGS/
+
+# Local duplicate/prototype run artifacts
+MirrorLoverPrototype/
+
+# OS/editor noise
+Thumbs.db
+desktop.ini
+.DS_Store

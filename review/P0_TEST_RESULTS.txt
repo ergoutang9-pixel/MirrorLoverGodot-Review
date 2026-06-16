@@ -1,0 +1,26 @@
+P0 Portal / Camera / Visibility Test Results
+Date: 2026-06-15
+
+No screenshots or videos were generated.
+
+Result: PASS
+
+Passed checks:
+- portal_round_trip_test
+- corridor_garden_return_test
+- tree_occlusion_test
+- wall_visibility_test
+- wall_expansion_state_test
+- full_route_test
+- collision_regression_test
+- scale_clearance_test
+- door_clearance_test
+- interaction_clearance_test
+
+P0 coverage notes:
+- Single visibility owner is enforced during automated route metrics. Any current_room_count greater than 1 fails the run.
+- Portal round trip covers every portal in both directions, including repeated threshold movement.
+- Corridor/Garden return now expects the garden to be Hidden after settling back in the corridor, matching the P0 single-space rule.
+- Wall visibility now checks the active Visibility Owner instead of the RoomManager's pending physical room during crossing.
+- Crossroad and CremationHallEntrance keep the shared Shot_CremationApproach path.
+- No screenshot, video, contact sheet, or long audit artifact was produced.
