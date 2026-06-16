@@ -177,6 +177,29 @@ func set_room_context(room: DioramaRoom, immediate := false) -> void:
 		_has_camera_position = true
 
 
+func set_logic_zone_context(room: DioramaRoom, preserve_camera_state := true, immediate := false) -> void:
+	_room = room
+	_portal_blend_active = false
+	_portal_control_started = false
+	_portal_room_a = null
+	_portal_room_b = null
+	active_zone = _room.room_id if _room != null else &""
+	if _camera_tween != null:
+		_camera_tween.kill()
+		_camera_tween = null
+	if not preserve_camera_state:
+		if immediate:
+			_has_focus_anchor = false
+			_position_velocity = Vector3.ZERO
+			if _player != null:
+				global_position = _position_for_focus(_target_focus_position())
+				_has_camera_position = true
+		elif _room != null and not lock_camera_scale:
+			target_camera_size = _room.get_camera_size()
+			camera_distance = _room.get_camera_distance()
+	_lock_camera()
+
+
 func set_zone_settings(
 	zone_id: StringName,
 	zone_min_zoom: float,

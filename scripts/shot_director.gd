@@ -42,6 +42,7 @@ var camera_transition_t := 0.0
 var _rooms: Array[DioramaRoom] = []
 var _rooms_by_id: Dictionary = {}
 var _fade_original_materials: Dictionary = {}
+var _fade_material_cache: Dictionary = {}
 var _fade_current_alpha: Dictionary = {}
 var _camera_transition_target_t := 0.0
 var _active_portal_origin_side := -1
@@ -143,7 +144,10 @@ func _apply_logic_zone(room: DioramaRoom, immediate := false) -> void:
 	_last_presentation_key = ""
 	_apply_camera_zone(room)
 	if camera_rig != null and player != null:
-		camera_rig.clear_portal_blend(room, immediate)
+		if continuous_spatial_units and camera_rig.has_method("set_logic_zone_context"):
+			camera_rig.set_logic_zone_context(room, true, immediate)
+		else:
+			camera_rig.clear_portal_blend(room, immediate)
 		camera_rig.follow_player(player, immediate)
 	_apply_continuous_presentation(room)
 	_apply_continuous_lighting(true)
@@ -563,10 +567,11 @@ func _apply_continuous_presentation(room: DioramaRoom) -> void:
 func _apply_camera_zone(room: DioramaRoom) -> void:
 	if camera_rig == null or room == null:
 		return
-	var yaw_range := Vector2(-18.0, 98.0) if continuous_spatial_units else _yaw_range_for_room(room.room_id)
+	var yaw_range := _yaw_range_for_spatial_unit(room.spatial_unit_id) if continuous_spatial_units else _yaw_range_for_room(room.room_id)
 	var preferred_zoom := room.get_camera_size()
-	var min_zoom := 5.8 if continuous_spatial_units else maxf(preferred_zoom - 3.0, 5.8)
-	var max_zoom := 15.2 if continuous_spatial_units else minf(preferred_zoom + 3.8, 14.8)
+	var zoom_range := _zoom_range_for_spatial_unit(room.spatial_unit_id) if continuous_spatial_units else Vector2(maxf(preferred_zoom - 3.0, 5.8), minf(preferred_zoom + 3.8, 14.8))
+	var min_zoom := zoom_range.x
+	var max_zoom := zoom_range.y
 	if not continuous_spatial_units and (room.room_id == &"SmallGarden" or room.room_id == &"CremationHallInterior"):
 		max_zoom = 15.2
 	if continuous_spatial_units and camera_rig.has_method("set_camera_policy"):
@@ -584,6 +589,28 @@ func _apply_camera_zone(room: DioramaRoom) -> void:
 		preferred_zoom,
 		false
 	)
+
+
+func _yaw_range_for_spatial_unit(unit_id: StringName) -> Vector2:
+	match unit_id:
+		&"Unit_A_EarRoom_RearCorridor":
+			return Vector2(14.0, 80.0)
+		&"Unit_B_Garden_Crossroad_Porch":
+			return Vector2(4.0, 92.0)
+		&"Unit_C_Entrance_Hall_WorkArea":
+			return Vector2(8.0, 78.0)
+	return Vector2(-18.0, 98.0)
+
+
+func _zoom_range_for_spatial_unit(unit_id: StringName) -> Vector2:
+	match unit_id:
+		&"Unit_A_EarRoom_RearCorridor":
+			return Vector2(5.8, 11.8)
+		&"Unit_B_Garden_Crossroad_Porch":
+			return Vector2(6.6, 13.6)
+		&"Unit_C_Entrance_Hall_WorkArea":
+			return Vector2(7.2, 14.6)
+	return Vector2(5.8, 15.2)
 
 
 func _yaw_range_for_room(room_id: StringName) -> Vector2:
@@ -828,6 +855,17 @@ func _is_structural_occlusion_exempt(node: Node) -> bool:
 
 
 func _node_should_fade_for_camera(room: DioramaRoom, node: Node3D) -> bool:
+	if _is_structural_occlusion_exempt(node) or node.is_in_group(&"far_wall"):
+		return false
+	var yaw_bucket := _camera_yaw_bucket()
+	if (
+		(yaw_bucket == 0 and node.is_in_group(&"near_wall_yaw_0"))
+		or (yaw_bucket == 1 and node.is_in_group(&"near_wall_yaw_1"))
+		or (yaw_bucket == 2 and node.is_in_group(&"near_wall_yaw_2"))
+	):
+		return true
+	if node.is_in_group(&"roof_segment"):
+		return yaw_bucket != 2
 	var line_distance := _planar_distance_to_camera_line(node.global_position)
 	var player_distance := Vector2(
 		player.global_position.x - node.global_position.x,
@@ -837,6 +875,15 @@ func _node_should_fade_for_camera(room: DioramaRoom, node: Node3D) -> bool:
 	if node.is_in_group(&"cuttable_wall"):
 		radius = maxf(radius, 2.25)
 	return line_distance <= radius * 0.42 or player_distance <= radius * 0.72
+
+
+func _camera_yaw_bucket() -> int:
+	var yaw := camera_rig.yaw_degrees if camera_rig != null else 42.0
+	if yaw < 30.0:
+		return 0
+	if yaw < 66.0:
+		return 1
+	return 2
 
 
 func _planar_distance_to_camera_line(point: Vector3) -> float:
@@ -873,14 +920,21 @@ func _set_mesh_alpha(mesh: MeshInstance3D, target_alpha: float, delta: float) ->
 		mesh.material_override = original_material
 		return
 
-	var material := StandardMaterial3D.new()
-	if original_material is StandardMaterial3D:
-		var standard := original_material as StandardMaterial3D
-		material.albedo_color = standard.albedo_color
-		material.roughness = standard.roughness
-	else:
-		material.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+	var material := _fade_material_cache.get(mesh) as StandardMaterial3D
+	if material == null:
+		material = StandardMaterial3D.new()
+		if original_material is StandardMaterial3D:
+			var standard := original_material as StandardMaterial3D
+			material.albedo_color = standard.albedo_color
+			material.roughness = standard.roughness
+			material.metallic = standard.metallic
+			material.normal_enabled = standard.normal_enabled
+			material.normal_texture = standard.normal_texture
+			material.albedo_texture = standard.albedo_texture
+		else:
+			material.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.roughness = maxf(material.roughness, 0.65)
+		_fade_material_cache[mesh] = material
 	material.albedo_color.a = alpha
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.roughness = maxf(material.roughness, 0.65)
 	mesh.material_override = material

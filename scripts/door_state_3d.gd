@@ -15,9 +15,11 @@ const LOCKED := &"Locked"
 @export var animation_duration := 0.42
 @export_range(0.0, 1.0, 0.01) var passable_open_ratio := 0.68
 @export_range(0.0, 1.0, 0.01) var closing_block_ratio := 0.22
+@export var pivot_path: NodePath
 @export var leaf_path: NodePath
 @export var collision_shape_path: NodePath
 
+var _pivot: Node3D
 var _leaf: Node3D
 var _collision_shape: CollisionShape3D
 var _collision_body: Node3D
@@ -25,6 +27,7 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	_pivot = get_node_or_null(pivot_path) as Node3D
 	_leaf = get_node_or_null(leaf_path) as Node3D
 	_collision_shape = get_node_or_null(collision_shape_path) as CollisionShape3D
 	if _collision_shape != null:
@@ -107,7 +110,8 @@ func _animate_to(final_state: StringName, target_yaw: float) -> void:
 	_apply_state(false)
 	state_changed.emit(door_state)
 
-	if _leaf == null:
+	var rotating_node := _rotating_node()
+	if rotating_node == null:
 		door_state = final_state
 		_apply_state(true)
 		state_changed.emit(door_state)
@@ -117,9 +121,7 @@ func _animate_to(final_state: StringName, target_yaw: float) -> void:
 	_tween.set_parallel(true)
 	_tween.set_trans(Tween.TRANS_SINE)
 	_tween.set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(_leaf, "rotation_degrees:y", target_yaw, animation_duration).from_current()
-	if _collision_body != null:
-		_tween.tween_property(_collision_body, "rotation_degrees:y", target_yaw, animation_duration).from_current()
+	_tween.tween_property(rotating_node, "rotation_degrees:y", target_yaw, animation_duration).from_current()
 	_tween.finished.connect(func() -> void:
 		door_state = final_state
 		_apply_state(true)
@@ -137,20 +139,26 @@ func _apply_state(immediate: bool) -> void:
 
 
 func _set_yaw(yaw: float) -> void:
-	if _leaf != null:
-		_leaf.rotation_degrees.y = yaw
-	if _collision_body != null:
-		_collision_body.rotation_degrees.y = yaw
+	var rotating_node := _rotating_node()
+	if rotating_node != null:
+		rotating_node.rotation_degrees.y = yaw
 
 
 func _current_open_ratio() -> float:
 	var current_yaw := closed_yaw_degrees
-	if _leaf != null:
-		current_yaw = _leaf.rotation_degrees.y
+	var rotating_node := _rotating_node()
+	if rotating_node != null:
+		current_yaw = rotating_node.rotation_degrees.y
 	var span := open_yaw_degrees - closed_yaw_degrees
 	if absf(span) <= 0.001:
 		return 0.0
 	return clampf((current_yaw - closed_yaw_degrees) / span, 0.0, 1.0)
+
+
+func _rotating_node() -> Node3D:
+	if _pivot != null:
+		return _pivot
+	return _leaf
 
 
 func _update_collision_state() -> void:

@@ -69,14 +69,17 @@ func set_active(active: bool, light_fade_time := 0.0) -> void:
 
 
 func set_light_ratio(ratio: float, light_fade_time := 0.0) -> void:
+	if lights == null:
+		return
+
 	if _light_tween != null:
 		_light_tween.kill()
 		_light_tween = null
 
-	if lights == null:
-		return
+	if _light_energy.is_empty():
+		_cache_light_energy(lights)
 
-	lights.visible = ratio > 0.001
+	lights.visible = true
 	if light_fade_time > 0.0:
 		_fade_lights_to_ratio(ratio, light_fade_time)
 	else:
@@ -122,9 +125,7 @@ func get_camera_target_offset() -> Vector3:
 
 
 func get_camera_room_center_weight() -> float:
-	var shot := active_shot()
-	var weight := float(shot.get("room_center_weight")) if shot != null else camera_room_center_weight
-	return minf(weight, 0.12)
+	return 0.0
 
 
 func get_camera_dead_zone() -> Vector2:
@@ -138,16 +139,11 @@ func get_camera_lookahead_distance() -> float:
 
 
 func focus_position(player_position: Vector3, player_velocity := Vector3.ZERO) -> Vector3:
-	var room_focus := global_position
-	if camera_anchor != null:
-		room_focus = camera_anchor.global_position
-	elif center != null:
-		room_focus = center.global_position
 	var planar_velocity := Vector3(player_velocity.x, 0.0, player_velocity.z)
 	var lookahead := Vector3.ZERO
 	if planar_velocity.length_squared() > 0.0025:
 		lookahead = planar_velocity.normalized() * get_camera_lookahead_distance()
-	return player_position.lerp(room_focus, get_camera_room_center_weight()) + camera_offset + get_camera_target_offset() + lookahead
+	return player_position + camera_offset + get_camera_target_offset() + lookahead
 
 
 func _shot_profile(shot_id: StringName) -> Resource:
