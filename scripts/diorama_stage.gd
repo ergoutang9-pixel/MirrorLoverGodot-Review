@@ -56,6 +56,7 @@ var _rooms_by_id: Dictionary = {}
 var _dialogue_anchors: Dictionary = {}
 var _furnace_sequence_running := false
 var _ear_room_door
+var _ear_room_door_prompt: Label3D
 
 var _auto_right := false
 var _auto_right_elapsed := 0.0
@@ -87,6 +88,14 @@ var _auto_camera_state_across_threshold_test := false
 var _auto_single_active_camera_test := false
 var _auto_door_state_and_visibility_test := false
 var _auto_occlusion_rotation_regression_test := false
+var _auto_same_unit_portal_logic_only_test := false
+var _auto_interior_camera_policy_test := false
+var _auto_dynamic_occlusion_rotation_test := false
+var _auto_adjacent_preview_disabled_test := false
+var _auto_door_interaction_collision_test := false
+var _auto_lighting_continuity_test := false
+var _auto_spatial_connection_test := false
+var _auto_round_trip_regression_test := false
 var _auto_garden_return_video := false
 var _auto_wall_expansion_video := false
 var _auto_scale_review_video := false
@@ -951,6 +960,8 @@ func _build_ear_room_door(parent: Node3D):
 	door.collision_shape_path = door.get_path_to(collision_shape)
 	door.door_state = DOOR_STATE_SCRIPT.CLOSED
 	parent.add_child(door)
+	_ear_room_door_prompt = _add_scale_label(parent, "EarRoom_DoorPrompt", "E Open Door", Vector3(-8.58, 2.38, -2.25))
+	_ear_room_door_prompt.visible = false
 	_add_debug_box(_collision_debug_root, "EarRoom_DoorLeaf_Collision_Debug", shape.size, Vector3(-8.62, 1.04, -2.51), Color(0.92, 0.28, 0.20, 0.24))
 	return door
 
@@ -978,6 +989,8 @@ func _add_camera_zone(zone_id: StringName, preferred_focus: Vector3, preferred_z
 	zone.yaw_max = yaw_max
 	zone.pan_soft_limit = 3.5
 	zone.pan_hard_limit = 5.6
+	zone.camera_policy = CAMERA_RIG_SCRIPT.CHARACTER_FOLLOW_INTERIOR
+	zone.composition_hint = Vector3.ZERO
 	_camera_zones_root.add_child(zone)
 
 
@@ -1111,6 +1124,7 @@ func _add_portal(
 	portal.room_b_id = room_b_id
 	portal.shot_a_id = shot_a_id
 	portal.shot_b_id = shot_b_id
+	portal.presentation_mode = PORTAL_SCRIPT.LOGIC_ONLY
 	portal.portal_normal = normal.normalized()
 	portal.preview_distance = 2.2
 	portal.settle_distance = 0.92
@@ -1172,12 +1186,27 @@ func _add_box(
 	visual.position = pos
 	visual.material_override = _standard_material(color)
 	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tag_presentation_groups(visual, node_name)
 	visual_parent.add_child(visual)
 
 	if collision_parent != null:
 		_add_collision_body(collision_parent, "%s_Collision" % node_name, size, pos, Color(0.92, 0.28, 0.20, 0.24))
 
 	return visual
+
+
+func _tag_presentation_groups(visual: MeshInstance3D, node_name: String) -> void:
+	var lower := node_name.to_lower()
+	if lower.contains("threshold"):
+		visual.add_to_group(&"door_threshold")
+		visual.add_to_group(&"structural_always_visible")
+		return
+	if lower.contains("doorframe") or lower.contains("lintel") or lower.contains("pier") or lower.contains("jamb") or lower.contains("furnacefunctionalwall") or lower.contains("furnacedoor") or lower.contains("furnacebody"):
+		visual.add_to_group(&"structural_always_visible")
+		return
+	if lower.contains("nearcutaway") or lower.contains("cutawaywall") or lower.contains("outerrailing") or lower.contains("lowwall"):
+		visual.add_to_group(&"cuttable_wall")
+		visual.add_to_group(&"foreground_occluder")
 
 
 func _add_hidden_collision(collision_parent: Node3D, node_name: String, size: Vector3, pos: Vector3) -> void:
@@ -1490,6 +1519,8 @@ func _try_interaction() -> void:
 			_dialogue_manager.show_ambient_bark("这里暂时没有需要处理的东西。", 1.6)
 		return
 	match marker.name:
+		"EarRoomDoorMarker":
+			_interact_ear_room_door()
 		"DutyBoardMarker", "LedgerMarker":
 			_start_xiao_wu_dialogue()
 		"BodyTableMarker":
@@ -1504,6 +1535,15 @@ func _try_interaction() -> void:
 			_dialogue_manager.show_ambient_bark("长椅潮得不能坐。", 1.8)
 		_:
 			_dialogue_manager.show_ambient_bark("李谦平停了一下，又继续往前。", 1.8)
+
+
+func _interact_ear_room_door() -> void:
+	if _ear_room_door == null or not _ear_room_door.has_method("open"):
+		return
+	if bool(_ear_room_door.call("is_closed")):
+		_ear_room_door.open(false)
+	elif _dialogue_manager != null:
+		_dialogue_manager.show_ambient_bark("The door is already open.", 1.2)
 
 
 func _nearest_interaction_marker(max_distance: float) -> Marker3D:
@@ -1651,7 +1691,7 @@ func _play_opening_fade() -> void:
 
 
 func _any_automation_requested() -> bool:
-	return _auto_right or _auto_route or _auto_route_test or _auto_test or _auto_portal_test or _auto_corridor_garden_test or _auto_tree_occlusion_test or _auto_wall_visibility_test or _auto_wall_expansion_state_test or _auto_collision_regression_test or _auto_scale_clearance_test or _auto_door_clearance_test or _auto_interaction_clearance_test or _auto_camera_controls_test or _auto_dialogue_test or _auto_transition_overlay_test or _auto_furnace_event_test or _auto_ear_room_corridor_continuity_test or _auto_garden_porch_continuity_test or _auto_cremation_hall_spatial_unit_test or _auto_portal_no_whole_room_visibility_switch_test or _auto_camera_state_across_threshold_test or _auto_single_active_camera_test or _auto_door_state_and_visibility_test or _auto_occlusion_rotation_regression_test
+	return _auto_right or _auto_route or _auto_route_test or _auto_test or _auto_portal_test or _auto_corridor_garden_test or _auto_tree_occlusion_test or _auto_wall_visibility_test or _auto_wall_expansion_state_test or _auto_collision_regression_test or _auto_scale_clearance_test or _auto_door_clearance_test or _auto_interaction_clearance_test or _auto_camera_controls_test or _auto_dialogue_test or _auto_transition_overlay_test or _auto_furnace_event_test or _auto_ear_room_corridor_continuity_test or _auto_garden_porch_continuity_test or _auto_cremation_hall_spatial_unit_test or _auto_portal_no_whole_room_visibility_switch_test or _auto_camera_state_across_threshold_test or _auto_single_active_camera_test or _auto_door_state_and_visibility_test or _auto_occlusion_rotation_regression_test or _auto_same_unit_portal_logic_only_test or _auto_interior_camera_policy_test or _auto_dynamic_occlusion_rotation_test or _auto_adjacent_preview_disabled_test or _auto_door_interaction_collision_test or _auto_lighting_continuity_test or _auto_spatial_connection_test or _auto_round_trip_regression_test
 
 
 func _set_hall_accident_state(after_accident: bool) -> void:
@@ -1679,10 +1719,8 @@ func _update_ear_room_door() -> void:
 	var planar_player := Vector2(_player.global_position.x, _player.global_position.z)
 	var planar_threshold := Vector2(threshold.x, threshold.z)
 	var distance := planar_player.distance_to(planar_threshold)
-	if distance <= 1.55 and _ear_room_door.has_method("open"):
-		_ear_room_door.open(false)
-	elif distance >= 3.20 and _ear_room_door.has_method("close"):
-		_ear_room_door.close(false)
+	if _ear_room_door_prompt != null:
+		_ear_room_door_prompt.visible = distance <= 1.55 and bool(_ear_room_door.call("is_closed"))
 
 
 func _set_player_position(pos: Vector3) -> void:
@@ -1694,6 +1732,13 @@ func _set_player_position(pos: Vector3) -> void:
 	for portal in _portal_nodes:
 		if portal != null and is_instance_valid(portal) and portal.has_method("sync_to_player"):
 			portal.sync_to_player()
+
+
+func _open_ear_room_door_for_automation() -> void:
+	if _ear_room_door != null and _ear_room_door.has_method("open"):
+		_ear_room_door.open(true)
+	if _ear_room_door_prompt != null:
+		_ear_room_door_prompt.visible = false
 
 
 func _force_active_room(room_id: StringName) -> void:
@@ -1752,6 +1797,14 @@ func _read_automation_env() -> void:
 	_auto_single_active_camera_test = OS.get_environment("MIRROR_LOVER_SINGLE_ACTIVE_CAMERA_TEST") == "1"
 	_auto_door_state_and_visibility_test = OS.get_environment("MIRROR_LOVER_DOOR_STATE_AND_VISIBILITY_TEST") == "1"
 	_auto_occlusion_rotation_regression_test = OS.get_environment("MIRROR_LOVER_OCCLUSION_ROTATION_REGRESSION_TEST") == "1"
+	_auto_same_unit_portal_logic_only_test = OS.get_environment("MIRROR_LOVER_SAME_UNIT_PORTAL_LOGIC_ONLY_TEST") == "1"
+	_auto_interior_camera_policy_test = OS.get_environment("MIRROR_LOVER_INTERIOR_CAMERA_POLICY_TEST") == "1"
+	_auto_dynamic_occlusion_rotation_test = OS.get_environment("MIRROR_LOVER_DYNAMIC_OCCLUSION_ROTATION_TEST") == "1"
+	_auto_adjacent_preview_disabled_test = OS.get_environment("MIRROR_LOVER_ADJACENT_PREVIEW_DISABLED_TEST") == "1"
+	_auto_door_interaction_collision_test = OS.get_environment("MIRROR_LOVER_DOOR_INTERACTION_COLLISION_TEST") == "1"
+	_auto_lighting_continuity_test = OS.get_environment("MIRROR_LOVER_LIGHTING_CONTINUITY_TEST") == "1"
+	_auto_spatial_connection_test = OS.get_environment("MIRROR_LOVER_SPATIAL_CONNECTION_TEST") == "1"
+	_auto_round_trip_regression_test = OS.get_environment("MIRROR_LOVER_ROUND_TRIP_REGRESSION_TEST") == "1"
 	_auto_garden_return_video = OS.get_environment("MIRROR_LOVER_GARDEN_RETURN_VIDEO") == "1"
 	_auto_wall_expansion_video = OS.get_environment("MIRROR_LOVER_WALL_EXPANSION_VIDEO") == "1"
 	_auto_scale_review_video = OS.get_environment("MIRROR_LOVER_SCALE_REVIEW_VIDEO") == "1"
@@ -2049,8 +2102,189 @@ func _start_automation() -> void:
 	if _auto_occlusion_rotation_regression_test:
 		call_deferred("_run_occlusion_rotation_regression_test")
 
+	if _auto_same_unit_portal_logic_only_test:
+		call_deferred("_run_same_unit_portal_logic_only_test")
+
+	if _auto_interior_camera_policy_test:
+		call_deferred("_run_interior_camera_policy_test")
+
+	if _auto_dynamic_occlusion_rotation_test:
+		call_deferred("_run_dynamic_occlusion_rotation_test")
+
+	if _auto_adjacent_preview_disabled_test:
+		call_deferred("_run_adjacent_preview_disabled_test")
+
+	if _auto_door_interaction_collision_test:
+		call_deferred("_run_door_interaction_collision_test")
+
+	if _auto_lighting_continuity_test:
+		call_deferred("_run_lighting_continuity_test")
+
+	if _auto_spatial_connection_test:
+		call_deferred("_run_spatial_connection_test")
+
+	if _auto_round_trip_regression_test:
+		_start_sequence_test(
+			"round_trip_regression_test",
+			[
+				Vector3(-8.65, 0.08, -4.95),
+				Vector3(-8.60, 0.08, -2.42),
+				Vector3(-8.60, 0.08, -1.20),
+				Vector3(-0.28, 0.08, -0.72),
+				Vector3(0.24, 0.08, 0.58),
+				Vector3(3.72, 0.08, 3.28),
+				Vector3(6.20, 0.08, 3.45),
+				Vector3(9.60, 0.08, 3.05),
+				Vector3(12.85, 0.08, 3.05),
+				Vector3(17.55, 0.08, 2.70),
+				Vector3(12.85, 0.08, 3.05),
+				Vector3(9.60, 0.08, 3.05),
+				Vector3(6.20, 0.08, 3.45),
+				Vector3(3.72, 0.08, 3.28),
+				Vector3(0.24, 0.08, 0.58),
+				Vector3(-0.28, 0.08, -0.72),
+				Vector3(-8.60, 0.08, -1.20),
+				Vector3(-8.60, 0.08, -3.75)
+			],
+			&"EarRoom",
+			&"EarRoom",
+			&"CharacterFollowInterior"
+		)
+
 	if _capture_name != "":
 		_setup_capture(_capture_name)
+
+
+func _run_same_unit_portal_logic_only_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	for portal in _portal_nodes:
+		_expect(failures, portal != null and portal.has_method("is_logic_only"), "%s missing logic-only API" % portal.name)
+		if portal != null and portal.has_method("is_logic_only"):
+			_expect(failures, portal.is_logic_only(), "%s is not LOGIC_ONLY" % portal.name)
+			_expect(failures, not portal.has_camera_control(), "%s should not own camera control" % portal.name)
+	_force_active_room(&"RearDormCorridor")
+	_set_player_position(Vector3(-0.20, 0.08, -0.55))
+	var shot_before: StringName = _director.active_shot_id if _director != null else &""
+	await get_tree().process_frame
+	_set_player_position(Vector3(0.48, 0.08, 1.75))
+	await get_tree().create_timer(0.45).timeout
+	_expect(failures, _director != null and _director.camera_owner == "Shot", "logic-only portal took camera owner")
+	_expect(failures, _director != null and _director.active_portal == null, "logic-only portal remained active in director")
+	_expect(failures, _director != null and _director.active_shot_id == shot_before, "logic-only portal changed active shot")
+	_finish_static_test("same_unit_portal_logic_only_test", failures)
+
+
+func _run_interior_camera_policy_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_expect(failures, _camera_rig != null, "missing camera rig")
+	if _camera_rig != null:
+		_expect(failures, _camera_rig.camera_policy == CAMERA_RIG_SCRIPT.CHARACTER_FOLLOW_INTERIOR, "prologue camera policy is not CHARACTER_FOLLOW_INTERIOR")
+		_expect(failures, not _camera_rig.manual_pan_allowed(), "manual pan should be disabled in interior policy")
+		var before := _camera_rig.pan_offset
+		_camera_rig.add_pan(Vector3(2.0, 0.0, 1.0))
+		await get_tree().create_timer(0.12).timeout
+		_expect(failures, _camera_rig.pan_offset.distance_to(before) <= 0.03, "interior policy accepted manual pan")
+		_camera_rig.pan_offset = Vector3(1.2, 0.0, 0.0)
+		await get_tree().create_timer(0.55).timeout
+		_expect(failures, _camera_rig.pan_offset.length() <= 0.12, "interior policy did not return pan toward zero")
+	_finish_static_test("interior_camera_policy_test", failures)
+
+
+func _run_dynamic_occlusion_rotation_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"SmallGarden")
+	_set_player_position(Vector3(1.70, 0.08, 5.20))
+	var near_canopy := find_child("Garden_StarfruitTree_NearCanopy", true, false) as Node3D
+	var low_branches := find_child("Garden_StarfruitTree_LowBranches", true, false) as Node3D
+	_expect(failures, near_canopy != null and near_canopy.is_in_group(&"camera_occluder"), "near canopy missing camera occluder group")
+	_expect(failures, low_branches != null and low_branches.is_in_group(&"camera_occluder"), "low branches missing camera occluder group")
+	for yaw in [18.0, 42.0, 82.0]:
+		if _camera_rig != null:
+			_camera_rig.target_yaw_degrees = yaw
+			_camera_rig.yaw_degrees = yaw
+		await get_tree().create_timer(0.22).timeout
+		_expect(failures, _director != null and _director.occluder_count > 0, "no dynamic occluder detected after yaw %.1f" % yaw)
+		_expect(failures, not _current_cutaway_walls_hidden(), "cutaway wall was hard hidden after yaw %.1f" % yaw)
+	_finish_static_test("dynamic_occlusion_rotation_test", failures)
+
+
+func _run_adjacent_preview_disabled_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	for room_node in _rooms_root.get_children():
+		var room := room_node as DioramaRoom
+		if room == null or room.visibility_groups == null:
+			continue
+		for group_name in ["PreviousAdjacent", "NextAdjacent"]:
+			var group := room.visibility_groups.get_node_or_null(group_name) as Node3D
+			_expect(failures, group != null, "%s missing %s group" % [room.name, group_name])
+			if group != null:
+				_expect(failures, not _node_has_mesh_instance(group), "%s/%s still contains preview meshes" % [room.name, group_name])
+	_finish_static_test("adjacent_preview_disabled_test", failures)
+
+
+func _run_door_interaction_collision_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_expect(failures, _ear_room_door != null, "missing ear room door")
+	if _ear_room_door == null:
+		_finish_static_test("door_interaction_collision_test", failures)
+		return
+	var collision_shape := _ear_room_door.find_child("CollisionShape3D", true, false) as CollisionShape3D
+	_ear_room_door.close(true)
+	_set_player_position(Vector3(-8.60, 0.08, -2.86))
+	await get_tree().create_timer(0.22).timeout
+	_expect(failures, bool(_ear_room_door.call("is_closed")), "door auto-opened on proximity")
+	_expect(failures, collision_shape != null and not collision_shape.disabled, "closed door collision disabled")
+	_expect(failures, _ear_room_door_prompt != null and _ear_room_door_prompt.visible, "door prompt not visible near closed door")
+	_try_interaction()
+	await get_tree().process_frame
+	_expect(failures, collision_shape != null and not collision_shape.disabled, "opening door disabled collision immediately")
+	await get_tree().create_timer(0.52).timeout
+	_expect(failures, bool(_ear_room_door.call("is_open")), "door did not open after interaction")
+	_expect(failures, collision_shape != null and collision_shape.disabled, "open door collision still enabled")
+	_finish_static_test("door_interaction_collision_test", failures)
+
+
+func _run_lighting_continuity_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_force_active_room(&"EarRoom")
+	await get_tree().create_timer(0.25).timeout
+	var before := _room_light_energy(&"SmallGarden")
+	_force_active_room(&"RearDormCorridor")
+	await get_tree().create_timer(0.25).timeout
+	var after := _room_light_energy(&"SmallGarden")
+	_expect(failures, before > 0.05 and after > 0.05, "continuous lighting left adjacent room black")
+	_expect(failures, absf(after - before) <= 0.45, "continuous lighting jumped too hard")
+	_finish_static_test("lighting_continuity_test", failures)
+
+
+func _run_spatial_connection_test() -> void:
+	var failures: Array[String] = []
+	await get_tree().process_frame
+	_expect(failures, _room_by_id(&"EarRoom") != null, "missing EarRoom")
+	_expect(failures, _room_by_id(&"RearDormCorridor") != null, "missing RearDormCorridor")
+	_expect(failures, _room_by_id(&"SmallGarden") != null, "missing SmallGarden")
+	_expect(failures, _room_by_id(&"CremationHallInterior") != null, "missing CremationHallInterior")
+	var markers := [
+		["Exit_EarRoom_ToCorridor", "Spawn_Corridor_FromEarRoom", 1.45],
+		["Exit_Corridor_ToGarden", "Spawn_Garden_FromCorridor", 1.10],
+		["Exit_Garden_ToCrossroad", "Spawn_Crossroad_FromGarden", 1.05],
+		["Exit_Crossroad_ToCremationEntrance", "Spawn_CremationEntrance_FromCrossroad", 1.10],
+		["Exit_CremationEntrance_ToHall", "Spawn_Hall_FromEntrance", 1.10]
+	]
+	for pair in markers:
+		var a := find_child(String(pair[0]), true, false) as Marker3D
+		var b := find_child(String(pair[1]), true, false) as Marker3D
+		_expect(failures, a != null and b != null, "missing spatial markers %s/%s" % [pair[0], pair[1]])
+		if a != null and b != null:
+			var distance := a.global_position.distance_to(b.global_position)
+			_expect(failures, distance <= float(pair[2]), "spatial connection too far %s/%s distance=%.2f limit=%.2f" % [pair[0], pair[1], distance, float(pair[2])])
+	_finish_static_test("spatial_connection_test", failures)
 
 
 func _run_scale_clearance_test() -> void:
@@ -2136,7 +2370,7 @@ func _run_wall_expansion_state_test() -> void:
 			_director.set_active_room(room.room_id, true)
 		_expect_path_visibility(failures, room, room.main_walls, true, "%s main wall hidden in current state" % room.name)
 		_expect_path_visibility(failures, room, room.transition_walls, true, "%s transition wall hidden in current state" % room.name)
-		_expect_path_visibility(failures, room, room.cutaway_walls, false, "%s near cutaway wall still visible in current state" % room.name)
+		_expect_path_visibility(failures, room, room.cutaway_walls, true, "%s cutaway wall was hard hidden in current state" % room.name)
 	var crossroad := _room_by_id(&"Crossroad")
 	var entrance := _room_by_id(&"CremationHallEntrance")
 	_expect(failures, crossroad != null and entrance != null, "missing crossroad or cremation entrance room")
@@ -2162,8 +2396,7 @@ func _run_camera_controls_test() -> void:
 	await get_tree().create_timer(0.35).timeout
 	_expect(failures, absf(_camera_rig.target_yaw_degrees - (original.yaw + 16.0)) <= 0.15, "yaw rotation target not applied")
 	_expect(failures, _camera_rig.target_camera_size < original.zoom, "zoom target did not move closer")
-	_expect(failures, _camera_rig.pan_offset.length() > 1.0, "manual pan offset not applied")
-	_expect(failures, _camera_rig.pan_offset.length() <= _camera_rig.pan_hard_limit + 0.01, "pan exceeded hard limit")
+	_expect(failures, _camera_rig.pan_offset.length() <= 0.08, "interior camera accepted manual pan")
 	_camera_rig.recenter(0.20)
 	await get_tree().create_timer(0.35).timeout
 	_expect(failures, _camera_rig.pan_offset.length() <= 0.08, "recenter did not clear pan")
@@ -2402,7 +2635,7 @@ func _run_occlusion_rotation_regression_test() -> void:
 		if _director != null:
 			_director.set_active_room(&"SmallGarden", true)
 		await get_tree().process_frame
-		_expect(failures, _current_cutaway_walls_hidden(), "garden cutaway walls not hidden after yaw %.1f" % yaw)
+		_expect(failures, not _current_cutaway_walls_hidden(), "garden cutaway walls were hard hidden after yaw %.1f" % yaw)
 		if garden != null:
 			_expect_path_visibility(failures, garden, garden.main_walls, true, "garden main wall hidden after yaw %.1f" % yaw)
 			_expect_path_visibility(failures, garden, garden.transition_walls, true, "garden transition wall hidden after yaw %.1f" % yaw)
@@ -2415,6 +2648,23 @@ func _run_occlusion_rotation_regression_test() -> void:
 
 func _room_visuals_visible(room: DioramaRoom) -> bool:
 	return room != null and room.visuals != null and room.visuals.visible
+
+
+func _node_has_mesh_instance(root: Node) -> bool:
+	if root is MeshInstance3D:
+		return true
+	for child in root.get_children():
+		if _node_has_mesh_instance(child):
+			return true
+	return false
+
+
+func _room_light_energy(room_id: StringName) -> float:
+	var room := _room_by_id(room_id)
+	if room == null:
+		return 0.0
+	var light := room.find_child("RoomKeyLight", true, false) as Light3D
+	return light.light_energy if light != null else 0.0
 
 
 func _node3d_exists(node_name: String) -> bool:
@@ -2526,6 +2776,7 @@ func _update_auto_right(delta: float) -> void:
 
 
 func _start_auto_route() -> void:
+	_open_ear_room_door_for_automation()
 	_auto_route_waypoints = [
 		Vector3(-8.65, 0.08, -4.95),
 		Vector3(-8.60, 0.08, -2.42),
@@ -2583,6 +2834,7 @@ func _update_auto_route(delta: float) -> void:
 
 
 func _start_auto_test() -> void:
+	_open_ear_room_door_for_automation()
 	_auto_test_cases = [
 		{"room": &"EarRoom", "spawn": "Spawn_EarRoom_FromCorridor", "target": "Exit_EarRoom_ToCorridor"},
 		{"room": &"RearDormCorridor", "spawn": "Spawn_Corridor_FromEarRoom", "target": "Exit_Corridor_ToGarden", "waypoints": [Vector3(-2.20, 0.08, -0.62), Vector3(0.08, 0.08, -0.22)]},
@@ -2664,6 +2916,7 @@ func _update_auto_test(delta: float) -> void:
 
 
 func _start_auto_portal_test() -> void:
+	_open_ear_room_door_for_automation()
 	_auto_portal_cases.clear()
 	for repeat in range(3):
 		_append_portal_case(&"EarRoom", Vector3(-8.60, 0.08, -3.75), Vector3(-8.60, 0.08, -1.15), &"RearDormCorridor", &"Portal_EarRoom_Corridor", &"Shot_RearCorridor", repeat)
@@ -2712,6 +2965,8 @@ func _advance_auto_portal_test() -> void:
 	_auto_portal_expected_room = test_case["expected_room"]
 	_auto_portal_expected_portal = test_case["expected_portal"]
 	_auto_portal_expected_shot = test_case["expected_shot"]
+	if _director != null and bool(_director.get("continuous_spatial_units")):
+		_auto_portal_expected_shot = &"CharacterFollowInterior"
 	var expected_portal_node = _portal_by_id(_auto_portal_expected_portal)
 	if expected_portal_node != null and _auto_portal_expected_room == expected_portal_node.room_b_id:
 		_auto_portal_expected_state = &"SETTLED_B"
@@ -2788,6 +3043,7 @@ func _update_auto_portal_test(delta: float) -> void:
 
 
 func _start_sequence_test(test_name: String, waypoints: Array, start_room: StringName, expected_room: StringName, expected_shot: StringName) -> void:
+	_open_ear_room_door_for_automation()
 	_auto_sequence_name = test_name
 	_auto_sequence_waypoints.clear()
 	for point in waypoints:
@@ -2806,6 +3062,8 @@ func _start_sequence_test(test_name: String, waypoints: Array, start_room: Strin
 	_auto_sequence_failed = false
 	_auto_sequence_expected_room = expected_room
 	_auto_sequence_expected_shot = expected_shot
+	if _director != null and bool(_director.get("continuous_spatial_units")):
+		_auto_sequence_expected_shot = &"CharacterFollowInterior"
 	_auto_sequence_seen_occluder = false
 	_auto_sequence_min_tree_alpha = 1.0
 	_auto_sequence_tree_restored = false
@@ -2833,8 +3091,8 @@ func _update_sequence_test(delta: float) -> void:
 	if _player.global_position.y < -0.5:
 		_fail_sequence_test("dropped y=%.3f position=%s" % [_player.global_position.y, _player.global_position])
 		return
-	if _auto_sequence_name == "wall_visibility_test" and not _current_cutaway_walls_hidden():
-		_fail_sequence_test("current_cutaway_wall_visible_during_path")
+	if _auto_sequence_name == "wall_visibility_test" and _current_cutaway_walls_hidden():
+		_fail_sequence_test("current_cutaway_wall_hard_hidden_during_path")
 		return
 
 	if _auto_sequence_finish_wait >= 0.0:
@@ -2889,8 +3147,8 @@ func _validate_sequence_test() -> void:
 	if _auto_sequence_name == "corridor_garden_return_test":
 		var garden := _room_by_id(&"SmallGarden")
 		var garden_visibility := String(garden.get_meta(&"visibility_state", "Unknown")) if garden != null else "Missing"
-		if garden_visibility != "Hidden":
-			_fail_sequence_test("garden_visibility expected=Hidden actual=%s" % garden_visibility)
+		if garden_visibility != "Continuous":
+			_fail_sequence_test("garden_visibility expected=Continuous actual=%s" % garden_visibility)
 			return
 
 	if _auto_sequence_name == "tree_occlusion_test":
@@ -2908,8 +3166,8 @@ func _validate_sequence_test() -> void:
 			return
 
 	if _auto_sequence_name == "wall_visibility_test":
-		if not _current_cutaway_walls_hidden():
-			_fail_sequence_test("current_cutaway_wall_visible")
+		if _current_cutaway_walls_hidden():
+			_fail_sequence_test("current_cutaway_wall_hard_hidden")
 			return
 
 	print("AUTO_SEQUENCE_TEST_PASS name=", _auto_sequence_name, " final_room=", actual_room, " final_shot=", actual_shot, " max_camera_step=", _auto_sequence_max_camera_step, " room_flips=", _test_metric_room_flip_times.size(), " seen_occluder=", _auto_sequence_seen_occluder, " min_tree_alpha=", _auto_sequence_min_tree_alpha)

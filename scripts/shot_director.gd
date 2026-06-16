@@ -3,6 +3,8 @@ extends Node
 
 signal presentation_changed(room_id: StringName, shot_id: StringName, visibility_state: String)
 
+const EXPLORATION_FOLLOW_SHOT := &"CharacterFollowInterior"
+
 @export var rooms_root: Node
 @export var room_manager: DioramaRoomManager
 @export var camera_rig: DioramaCameraRig
@@ -50,6 +52,8 @@ var _saved_exploration_state
 var _input_locked := false
 var _unlock_after_restore := false
 var _unlock_timer := 0.0
+var _continuous_light_timer := 0.0
+var _last_light_targets: Dictionary = {}
 
 
 func _ready() -> void:
@@ -59,6 +63,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_refresh_portal_continuous_state()
 	_advance_camera_transition(delta)
+	_update_continuous_lighting(delta)
 	_update_input_unlock(delta)
 	_update_camera_owner()
 	_update_movement_debug()
@@ -84,6 +89,10 @@ func refresh() -> void:
 func set_active_room(room_id: StringName, immediate := false) -> void:
 	var room := _room_by_id(room_id)
 	if room == null:
+		return
+
+	if continuous_spatial_units and not overview_enabled:
+		_apply_logic_zone(room, immediate)
 		return
 
 	active_portal = null
@@ -116,6 +125,31 @@ func apply_camera_profile(room: DioramaRoom, immediate := false) -> void:
 	camera_rig.follow_player(player, immediate)
 
 
+func _apply_logic_zone(room: DioramaRoom, immediate := false) -> void:
+	if room == null:
+		return
+	active_room = room
+	active_portal = null
+	_pending_commit_room = null
+	camera_transition_active = false
+	camera_transition_t = 0.0
+	_camera_transition_target_t = 0.0
+	camera_owner = "Shot"
+	active_shot_id = EXPLORATION_FOLLOW_SHOT
+	current_visibility_state = "Continuous"
+	visibility_owner_id = room.room_id
+	preview_room_id = &""
+	previous_trace_room_id = &""
+	_last_presentation_key = ""
+	_apply_camera_zone(room)
+	if camera_rig != null and player != null:
+		camera_rig.clear_portal_blend(room, immediate)
+		camera_rig.follow_player(player, immediate)
+	_apply_continuous_presentation(room)
+	_apply_continuous_lighting(true)
+	presentation_changed.emit(room.room_id, active_shot_id, current_visibility_state)
+
+
 func apply_portal_profile(portal) -> void:
 	_begin_or_update_portal_control(portal)
 
@@ -130,6 +164,9 @@ func apply_cutaway_profile(current_rooms: Array[DioramaRoom]) -> void:
 
 
 func apply_light_profile(room: DioramaRoom) -> void:
+	if continuous_spatial_units:
+		_apply_continuous_lighting(true)
+		return
 	for candidate in _rooms:
 		candidate.set_light_ratio(1.0 if candidate == room else 0.02, room.get_camera_transition_duration())
 
@@ -173,6 +210,7 @@ func enter_dialogue(anchor: Node3D) -> void:
 	if presentation_mode == "Exploration":
 		_saved_exploration_state = camera_rig.capture_state()
 	presentation_mode = "Dialogue"
+	active_shot_id = &"Dialogue"
 	camera_owner = "Dialogue"
 	_lock_exploration_input(true)
 	if anchor != null:
@@ -186,11 +224,13 @@ func exit_dialogue() -> void:
 	else:
 		_lock_exploration_input(false)
 	presentation_mode = "Exploration"
+	active_shot_id = EXPLORATION_FOLLOW_SHOT
 	camera_owner = "Shot"
 
 
 func keep_dialogue_camera_for_event() -> void:
 	presentation_mode = "Event"
+	active_shot_id = &"Event"
 	camera_owner = "Event"
 	_lock_exploration_input(true)
 
@@ -201,6 +241,7 @@ func enter_event(anchor: Node3D, save_state := true, duration := 0.75) -> void:
 	if save_state:
 		_saved_exploration_state = camera_rig.capture_state()
 	presentation_mode = "Event"
+	active_shot_id = &"Event"
 	camera_owner = "Event"
 	_lock_exploration_input(true)
 	if anchor != null:
@@ -214,11 +255,13 @@ func restore_after_event(duration := 0.75) -> void:
 	else:
 		_lock_exploration_input(false)
 	presentation_mode = "Exploration"
+	active_shot_id = EXPLORATION_FOLLOW_SHOT
 	camera_owner = "Shot"
 
 
 func keep_event_camera_and_unlock() -> void:
 	presentation_mode = "Exploration"
+	active_shot_id = EXPLORATION_FOLLOW_SHOT
 	camera_owner = "Shot"
 	_lock_exploration_input(false)
 	if camera_rig != null:
@@ -287,11 +330,20 @@ func _shot_for_side(portal, side: int) -> StringName:
 
 func _on_room_changed(room: DioramaRoom) -> void:
 	if room != null and active_portal == null and not camera_transition_active:
-		set_active_room(room.room_id, false)
+		if continuous_spatial_units:
+			_apply_logic_zone(room, false)
+		else:
+			set_active_room(room.room_id, false)
 
 
 func _on_portal_state_changed(portal) -> void:
 	if portal == null:
+		return
+	if portal.has_method("is_logic_only") and portal.is_logic_only():
+		portal_engaged = portal.is_engaged() if portal.has_method("is_engaged") else false
+		portal_direction = portal.portal_direction
+		portal_lateral_distance = portal.lateral_distance
+		current_visibility_state = "LogicOnlyPortal"
 		return
 	if active_portal == portal and portal.has_method("is_engaged") and not portal.is_engaged():
 		_prepare_portal_settled_commit(portal, portal.last_settled_side)
@@ -303,6 +355,11 @@ func _on_portal_state_changed(portal) -> void:
 func _on_portal_settled(portal, _from_room: DioramaRoom, to_room: DioramaRoom) -> void:
 	if to_room == null:
 		return
+	if portal != null and portal.has_method("is_logic_only") and portal.is_logic_only():
+		_apply_logic_zone(to_room, false)
+		current_visibility_state = "LogicOnlySettled"
+		presentation_changed.emit(to_room.room_id, active_shot_id, current_visibility_state)
+		return
 	active_room = to_room
 	to_room.set_active_shot(portal.current_shot_id())
 	active_shot_id = to_room.active_shot_id
@@ -313,6 +370,12 @@ func _on_portal_settled(portal, _from_room: DioramaRoom, to_room: DioramaRoom) -
 
 func _begin_or_update_portal_control(portal) -> void:
 	if portal == null:
+		return
+	if portal.has_method("is_logic_only") and portal.is_logic_only():
+		portal_engaged = portal.is_engaged() if portal.has_method("is_engaged") else false
+		portal_direction = portal.portal_direction
+		portal_lateral_distance = portal.lateral_distance
+		camera_owner = "Shot"
 		return
 	var room_a := _room_by_id(portal.room_a_id)
 	var room_b := _room_by_id(portal.room_b_id)
@@ -353,6 +416,11 @@ func _refresh_portal_continuous_state() -> void:
 		portal_engaged = false
 		portal_direction = 0
 		portal_lateral_distance = 0.0
+		return
+	if active_portal.has_method("is_logic_only") and active_portal.is_logic_only():
+		portal_engaged = active_portal.is_engaged() if active_portal.has_method("is_engaged") else false
+		portal_direction = active_portal.portal_direction
+		portal_lateral_distance = active_portal.lateral_distance
 		return
 	portal_engaged = active_portal.is_engaged() if active_portal.has_method("is_engaged") else active_portal.has_camera_control()
 	portal_direction = active_portal.portal_direction
@@ -469,6 +537,9 @@ func _ease_camera_t(t: float) -> float:
 func _apply_single_current_presentation(room: DioramaRoom) -> void:
 	if room == null:
 		return
+	if continuous_spatial_units:
+		_apply_continuous_presentation(room)
+		return
 	visibility_owner_id = room.room_id
 	preview_room_id = &""
 	previous_trace_room_id = &""
@@ -479,15 +550,29 @@ func _apply_single_current_presentation(room: DioramaRoom) -> void:
 	_update_current_room_count()
 
 
+func _apply_continuous_presentation(room: DioramaRoom) -> void:
+	visibility_owner_id = room.room_id if room != null else &""
+	preview_room_id = &""
+	previous_trace_room_id = &""
+	for candidate in _rooms:
+		_set_room_visibility(candidate, "Continuous")
+	_apply_cutaway_for_owner(null)
+	_update_current_room_count()
+
+
 func _apply_camera_zone(room: DioramaRoom) -> void:
 	if camera_rig == null or room == null:
 		return
-	var yaw_range := _yaw_range_for_room(room.room_id)
+	var yaw_range := Vector2(-18.0, 98.0) if continuous_spatial_units else _yaw_range_for_room(room.room_id)
 	var preferred_zoom := room.get_camera_size()
-	var min_zoom := maxf(preferred_zoom - 3.0, 5.8)
-	var max_zoom := minf(preferred_zoom + 3.8, 14.8)
-	if room.room_id == &"SmallGarden" or room.room_id == &"CremationHallInterior":
+	var min_zoom := 5.8 if continuous_spatial_units else maxf(preferred_zoom - 3.0, 5.8)
+	var max_zoom := 15.2 if continuous_spatial_units else minf(preferred_zoom + 3.8, 14.8)
+	if not continuous_spatial_units and (room.room_id == &"SmallGarden" or room.room_id == &"CremationHallInterior"):
 		max_zoom = 15.2
+	if continuous_spatial_units and camera_rig.has_method("set_camera_policy"):
+		camera_rig.set_camera_policy(DioramaCameraRig.CHARACTER_FOLLOW_INTERIOR, false)
+	if continuous_spatial_units and camera_rig.has_method("set_composition_hint"):
+		camera_rig.set_composition_hint(_composition_hint_for_room(room))
 	camera_rig.set_zone_settings(
 		room.room_id,
 		min_zoom,
@@ -516,11 +601,65 @@ func _yaw_range_for_room(room_id: StringName) -> Vector2:
 	return Vector2(-18.0, 98.0)
 
 
+func _composition_hint_for_room(room: DioramaRoom) -> Vector3:
+	match room.room_id:
+		&"EarRoom":
+			return Vector3(0.06, 0.0, -0.04)
+		&"RearDormCorridor":
+			return Vector3(0.10, 0.0, 0.02)
+		&"SmallGarden":
+			return Vector3(0.14, 0.0, 0.18)
+		&"Crossroad", &"CremationHallEntrance":
+			return Vector3(0.12, 0.0, -0.06)
+		&"CremationHallInterior":
+			return Vector3(-0.08, 0.0, 0.20)
+	return Vector3.ZERO
+
+
+func _update_continuous_lighting(delta: float) -> void:
+	if not continuous_spatial_units or overview_enabled:
+		return
+	_continuous_light_timer -= delta
+	if _continuous_light_timer > 0.0:
+		return
+	_continuous_light_timer = 0.18
+	_apply_continuous_lighting(false)
+
+
+func _apply_continuous_lighting(force := false) -> void:
+	if not continuous_spatial_units:
+		return
+	for room in _rooms:
+		var target := _continuous_light_ratio(room)
+		var key := String(room.room_id)
+		var previous: float = _last_light_targets.get(key, -1.0)
+		if force or absf(previous - target) >= 0.025:
+			_last_light_targets[key] = target
+			room.set_light_ratio(target, 0.45)
+
+
+func _continuous_light_ratio(room: DioramaRoom) -> float:
+	if room == null:
+		return 0.45
+	if player == null or room.center == null:
+		return 0.70
+	var room_pos := room.center.global_position
+	var player_pos := player.global_position
+	var planar_distance := Vector2(player_pos.x - room_pos.x, player_pos.z - room_pos.z).length()
+	var ratio := lerpf(0.88, 0.46, clampf(planar_distance / 25.0, 0.0, 1.0))
+	if room.spatial_unit_id == &"Unit_C_Entrance_Hall_WorkArea":
+		ratio += 0.06
+	return clampf(ratio, 0.42, 0.94)
+
+
 func _apply_cutaway_for_owner(owner: DioramaRoom) -> void:
 	for candidate in _rooms:
 		_set_path_list_visible(candidate, candidate.main_walls, true)
 		_set_path_list_visible(candidate, candidate.transition_walls, true)
 		_set_path_list_visible(candidate, candidate.cutaway_walls, true)
+
+	if continuous_spatial_units:
+		return
 
 	if owner != null:
 		_set_path_list_visible(owner, owner.cutaway_walls, false)
@@ -529,6 +668,9 @@ func _apply_cutaway_for_owner(owner: DioramaRoom) -> void:
 
 
 func _apply_visibility_lights(current: DioramaRoom, secondary: DioramaRoom, secondary_state: String) -> void:
+	if continuous_spatial_units:
+		_apply_continuous_lighting(true)
+		return
 	var current_unit := current.spatial_unit_id if current != null else &""
 	for room in _rooms:
 		if room == current:
@@ -544,7 +686,7 @@ func _apply_visibility_lights(current: DioramaRoom, secondary: DioramaRoom, seco
 
 
 func _set_room_visibility(room: DioramaRoom, state: String) -> void:
-	room.set_meta(&"visibility_state", state)
+	room.set_meta(&"visibility_state", "Continuous" if continuous_spatial_units else state)
 
 	if room.visuals != null:
 		room.visuals.visible = true if continuous_spatial_units else state == "Current"
@@ -576,6 +718,8 @@ func _set_path_list_visible(room: DioramaRoom, paths: Array[NodePath], visible: 
 
 func _update_current_room_count() -> void:
 	current_room_count = 0
+	if continuous_spatial_units:
+		return
 	for room in _rooms:
 		if String(room.get_meta(&"visibility_state", "Hidden")) == "Current":
 			current_room_count += 1
@@ -590,7 +734,7 @@ func _update_camera_owner() -> void:
 		camera_owner = "Event"
 	elif overview_enabled:
 		camera_owner = "Overview"
-	elif active_portal != null or camera_transition_active:
+	elif (active_portal != null and active_portal.has_camera_control()) or camera_transition_active:
 		camera_owner = "Portal"
 	else:
 		camera_owner = "Shot"
@@ -644,32 +788,63 @@ func _update_occlusion_fade(delta: float) -> void:
 	occluder_names.clear()
 	if player == null:
 		return
+	var handled: Dictionary = {}
 	for room in _rooms:
-		for path in room.occlusion_fade_paths:
-			if path.is_empty():
+		for node in _occlusion_candidates_for_room(room):
+			if node == null or handled.has(node):
 				continue
-			var node := room.get_node_or_null(path) as Node3D
-			if node == null:
-				continue
+			handled[node] = true
 			var target_alpha := 1.0
-			if room == active_room and not overview_enabled:
-				var line_distance := _planar_distance_to_camera_line(node.global_position)
-				var planar_player_distance := Vector2(
-					player.global_position.x - node.global_position.x,
-					player.global_position.z - node.global_position.z
-				).length()
-				if line_distance <= room.occlusion_fade_radius * 0.45 or planar_player_distance <= room.occlusion_fade_radius:
-					target_alpha = room.occlusion_fade_alpha
-					occluder_count += 1
-					occluder_names.append(node.name)
+			if not overview_enabled and _node_should_fade_for_camera(room, node):
+				target_alpha = room.occlusion_fade_alpha
+				occluder_count += 1
+				occluder_names.append(node.name)
 			_set_node_alpha(node, target_alpha, delta)
+
+
+func _occlusion_candidates_for_room(room: DioramaRoom) -> Array[Node3D]:
+	var result: Array[Node3D] = []
+	if room == null:
+		return result
+	for path in room.occlusion_fade_paths:
+		var node := room.get_node_or_null(path) as Node3D
+		if node != null and not _is_structural_occlusion_exempt(node):
+			result.append(node)
+	for path in room.cutaway_walls:
+		var node := room.get_node_or_null(path) as Node3D
+		if node != null and not _is_structural_occlusion_exempt(node):
+			result.append(node)
+	for group_name in [&"camera_occluder", &"foreground_occluder", &"cuttable_wall", &"roof_segment"]:
+		for node in get_tree().get_nodes_in_group(group_name):
+			if not (node is Node3D):
+				continue
+			if room.is_ancestor_of(node) and not _is_structural_occlusion_exempt(node):
+				result.append(node as Node3D)
+	return result
+
+
+func _is_structural_occlusion_exempt(node: Node) -> bool:
+	return node.is_in_group(&"structural_always_visible") or node.is_in_group(&"door_threshold")
+
+
+func _node_should_fade_for_camera(room: DioramaRoom, node: Node3D) -> bool:
+	var line_distance := _planar_distance_to_camera_line(node.global_position)
+	var player_distance := Vector2(
+		player.global_position.x - node.global_position.x,
+		player.global_position.z - node.global_position.z
+	).length()
+	var radius := maxf(room.occlusion_fade_radius, 1.35)
+	if node.is_in_group(&"cuttable_wall"):
+		radius = maxf(radius, 2.25)
+	return line_distance <= radius * 0.42 or player_distance <= radius * 0.72
 
 
 func _planar_distance_to_camera_line(point: Vector3) -> float:
 	if camera_rig == null or player == null:
 		return INF
 	var a := Vector2(camera_rig.global_position.x, camera_rig.global_position.z)
-	var b := Vector2(player.global_position.x, player.global_position.z)
+	var focus := camera_rig.current_focus_position() if camera_rig.has_method("current_focus_position") else player.global_position
+	var b := Vector2(focus.x, focus.z)
 	var p := Vector2(point.x, point.z)
 	var ab := b - a
 	if ab.length_squared() <= 0.0001:

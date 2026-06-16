@@ -33,17 +33,14 @@ cut_enabled={
 "type": "float",
 "value": 0.0
 }
-
 cut_player_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
-
 cut_camera_forward={
 "type": "vec3",
 "value": Vector3(0, 0, -1)
 }
-
 cut_floor_y={
 "type": "float",
 "value": 0.0

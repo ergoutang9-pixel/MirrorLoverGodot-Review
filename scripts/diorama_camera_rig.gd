@@ -2,6 +2,9 @@ class_name DioramaCameraRig
 extends Node3D
 
 const CAMERA_STATE_SCRIPT := preload("res://scripts/camera_state.gd")
+const CHARACTER_FOLLOW_INTERIOR := &"CHARACTER_FOLLOW_INTERIOR"
+const CITY_OVERVIEW_EXTERIOR := &"CITY_OVERVIEW_EXTERIOR"
+const CINEMATIC_OVERRIDE := &"CINEMATIC_OVERRIDE"
 
 @export var camera: Camera3D
 @export var fixed_rotation_degrees := Vector3(-46.0, 42.0, 0.0)
@@ -9,6 +12,7 @@ const CAMERA_STATE_SCRIPT := preload("res://scripts/camera_state.gd")
 @export var follow_smoothing := 0.36
 @export var camera_size := 9.6
 @export var lock_camera_scale := true
+@export var camera_policy: StringName = CHARACTER_FOLLOW_INTERIOR
 @export var min_zoom := 6.2
 @export var max_zoom := 13.2
 @export var zoom_step := 0.55
@@ -20,6 +24,9 @@ const CAMERA_STATE_SCRIPT := preload("res://scripts/camera_state.gd")
 @export var pan_soft_limit := 3.4
 @export var pan_hard_limit := 5.4
 @export var recenter_duration := 0.55
+@export var interior_pan_return_speed := 4.8
+@export var composition_hint_smoothing := 5.0
+@export var interior_composition_hint_limit := 0.75
 
 var active_zone := StringName()
 var manual_input_enabled := true
@@ -29,6 +36,7 @@ var target_yaw_degrees := 42.0
 var target_camera_size := 9.6
 var pan_offset := Vector3.ZERO
 var shake_offset := Vector3.ZERO
+var composition_hint := Vector3.ZERO
 
 var _player: Node3D
 var _room: DioramaRoom
@@ -59,6 +67,7 @@ var _focus_override_position := Vector3.ZERO
 var _shake_time := 0.0
 var _shake_duration := 0.0
 var _shake_strength := 0.0
+var _target_composition_hint := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -80,7 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_right_dragging = mouse_event.pressed
 			get_viewport().set_input_as_handled()
 		elif mouse_event.button_index == MOUSE_BUTTON_MIDDLE:
-			_middle_dragging = mouse_event.pressed
+			_middle_dragging = mouse_event.pressed and _manual_pan_allowed()
 			get_viewport().set_input_as_handled()
 		elif mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_by(-zoom_step)
@@ -93,7 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _right_dragging:
 			rotate_yaw(-motion.relative.x * mouse_yaw_sensitivity)
 			get_viewport().set_input_as_handled()
-		elif _middle_dragging:
+		elif _middle_dragging and _manual_pan_allowed():
 			var scale_factor := camera_size * mouse_pan_sensitivity
 			add_pan((-_camera_right() * motion.relative.x + _camera_forward_planar() * motion.relative.y) * scale_factor)
 			get_viewport().set_input_as_handled()
@@ -198,6 +207,29 @@ func set_manual_input_enabled(enabled: bool) -> void:
 		_middle_dragging = false
 
 
+func set_camera_policy(policy: StringName, immediate := false) -> void:
+	camera_policy = policy
+	if camera_policy == CHARACTER_FOLLOW_INTERIOR:
+		_middle_dragging = false
+		if immediate:
+			pan_offset = Vector3.ZERO
+		else:
+			_recenter_active = true
+			_recenter_elapsed = 0.0
+			_recenter_from = pan_offset
+
+
+func set_composition_hint(hint: Vector3) -> void:
+	hint.y = 0.0
+	if hint.length() > interior_composition_hint_limit:
+		hint = hint.normalized() * interior_composition_hint_limit
+	_target_composition_hint = hint
+
+
+func manual_pan_allowed() -> bool:
+	return _manual_pan_allowed()
+
+
 func rotate_yaw(delta_degrees: float) -> void:
 	if _state_transition_active:
 		return
@@ -211,7 +243,7 @@ func zoom_by(delta_zoom: float) -> void:
 
 
 func add_pan(delta_pan: Vector3) -> void:
-	if _state_transition_active:
+	if _state_transition_active or not _manual_pan_allowed():
 		return
 	_manual_pan_this_frame = true
 	_recenter_active = false
@@ -320,6 +352,7 @@ func _process(delta: float) -> void:
 	_manual_pan_this_frame = false
 	_update_keyboard_pan(delta)
 	_update_recenter(delta)
+	_update_policy_offsets(delta)
 	_update_pan_soft_limit(delta)
 	_update_state_transition(delta)
 	_update_shake(delta)
@@ -366,7 +399,7 @@ func _update_state_transition(delta: float) -> void:
 
 
 func _update_keyboard_pan(delta: float) -> void:
-	if not manual_input_enabled or _state_transition_active:
+	if not manual_input_enabled or _state_transition_active or not _manual_pan_allowed():
 		return
 	var input := Vector3.ZERO
 	if Input.is_key_pressed(KEY_J):
@@ -402,6 +435,14 @@ func _update_pan_soft_limit(delta: float) -> void:
 	pan_offset = _limit_pan(pan_offset)
 
 
+func _update_policy_offsets(delta: float) -> void:
+	composition_hint = composition_hint.lerp(_target_composition_hint, clampf(delta * composition_hint_smoothing, 0.0, 1.0))
+	if camera_policy == CHARACTER_FOLLOW_INTERIOR and not _recenter_active and not _state_transition_active:
+		pan_offset = pan_offset.lerp(Vector3.ZERO, clampf(delta * interior_pan_return_speed, 0.0, 1.0))
+		if pan_offset.length_squared() <= 0.0004:
+			pan_offset = Vector3.ZERO
+
+
 func _update_camera_values(delta: float) -> void:
 	camera_size = lerpf(camera_size, target_camera_size, clampf(delta * 7.0, 0.0, 1.0))
 	yaw_degrees = lerpf(yaw_degrees, target_yaw_degrees, clampf(delta * 7.5, 0.0, 1.0))
@@ -425,15 +466,19 @@ func _position_for_focus(focus: Vector3) -> Vector3:
 func _target_focus_position() -> Vector3:
 	if _focus_override_active:
 		return _focus_override_position
-	return _base_focus_position() + pan_offset
+	return _base_focus_position() + pan_offset + composition_hint
 
 
 func _current_focus_position() -> Vector3:
 	if _focus_override_active:
 		return _focus_override_position
 	if _has_focus_anchor:
-		return _focus_anchor + pan_offset
-	return _base_focus_position() + pan_offset
+		return _focus_anchor + pan_offset + composition_hint
+	return _base_focus_position() + pan_offset + composition_hint
+
+
+func current_focus_position() -> Vector3:
+	return _current_focus_position()
 
 
 func _base_focus_position() -> Vector3:
@@ -516,6 +561,10 @@ func _limit_pan(value: Vector3) -> Vector3:
 	if length > pan_hard_limit:
 		value = value.normalized() * pan_hard_limit
 	return value
+
+
+func _manual_pan_allowed() -> bool:
+	return manual_input_enabled and camera_policy == CITY_OVERVIEW_EXTERIOR
 
 
 func _camera_forward() -> Vector3:

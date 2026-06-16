@@ -123,7 +123,8 @@ func get_camera_target_offset() -> Vector3:
 
 func get_camera_room_center_weight() -> float:
 	var shot := active_shot()
-	return float(shot.get("room_center_weight")) if shot != null else camera_room_center_weight
+	var weight := float(shot.get("room_center_weight")) if shot != null else camera_room_center_weight
+	return minf(weight, 0.12)
 
 
 func get_camera_dead_zone() -> Vector2:

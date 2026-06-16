@@ -11,11 +11,16 @@ const SETTLED_B := &"SETTLED_B"
 const APPROACHING_FROM_B := &"APPROACHING_FROM_B"
 const CROSSING_B_TO_A := &"CROSSING_B_TO_A"
 
+const LOGIC_ONLY := &"LOGIC_ONLY"
+const CAMERA_BLEND := &"CAMERA_BLEND"
+const LOAD_TRANSITION := &"LOAD_TRANSITION"
+
 @export var portal_id: StringName = &""
 @export var room_a_id: StringName = &""
 @export var room_b_id: StringName = &""
 @export var shot_a_id: StringName = &""
 @export var shot_b_id: StringName = &""
+@export var presentation_mode: StringName = LOGIC_ONLY
 @export var portal_normal := Vector3.FORWARD
 @export var preview_distance := 2.2
 @export var settle_distance := 0.9
@@ -93,7 +98,21 @@ func shot_id_for_side(side: int) -> StringName:
 
 
 func has_camera_control() -> bool:
+	if presentation_mode == LOGIC_ONLY:
+		return false
 	return engaged and (state == APPROACHING_FROM_A or state == APPROACHING_FROM_B or state == CROSSING_A_TO_B or state == CROSSING_B_TO_A)
+
+
+func is_logic_only() -> bool:
+	return presentation_mode == LOGIC_ONLY
+
+
+func allows_camera_blend() -> bool:
+	return presentation_mode == CAMERA_BLEND
+
+
+func uses_load_transition() -> bool:
+	return presentation_mode == LOAD_TRANSITION
 
 
 func _update_sample() -> void:

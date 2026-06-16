@@ -168,7 +168,7 @@ func _on_portal_state_changed(portal) -> void:
 	portal_state_changed.emit(portal)
 
 
-func _on_portal_settled(portal, room_id: StringName, shot_id: StringName) -> void:
+func _on_portal_settled(portal, room_id: StringName, _shot_id: StringName) -> void:
 	if not _portal_relevant_to_current_room(portal):
 		return
 	var target_room := _room_by_id(room_id)
@@ -180,7 +180,6 @@ func _on_portal_settled(portal, room_id: StringName, shot_id: StringName) -> voi
 	current_portal_state = portal.state
 	current_signed_distance = portal.signed_distance
 	current_blend_t = portal.blend_t
-	target_room.set_active_shot(shot_id)
 	_activate_zone(target_room, false)
 	_switch_cooldown = maxf(_switch_cooldown, 0.45)
 	portal_settled.emit(portal, from_room, target_room)
@@ -241,7 +240,10 @@ func _activate_zone(room: DioramaRoom, immediate: bool) -> void:
 	current_room = room
 	_switch_cooldown = 0.12
 	for candidate in _rooms:
-		candidate.set_active(candidate == room, 0.0 if immediate else 0.45)
+		if candidate.visuals != null:
+			candidate.visuals.visible = true
+		if candidate.lights != null:
+			candidate.lights.visible = true
 
 	if use_internal_camera_updates and camera_rig != null and player != null:
 		camera_rig.set_room_context(room, immediate)

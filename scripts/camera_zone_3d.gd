@@ -10,5 +10,7 @@ extends Node3D
 @export var yaw_max := 98.0
 @export var pan_soft_limit := 3.4
 @export var pan_hard_limit := 5.4
+@export var camera_policy: StringName = &"CHARACTER_FOLLOW_INTERIOR"
+@export var composition_hint := Vector3.ZERO
 @export var dialogue_anchor: NodePath
 @export var transition_policy := "continuous"
