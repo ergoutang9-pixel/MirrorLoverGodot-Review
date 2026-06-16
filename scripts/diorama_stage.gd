@@ -525,10 +525,10 @@ func _add_shot_profile(
 	profile.transition_duration = transition_duration
 	profile.base_target_offset = target_offset
 	profile.camera_distance = camera_distance
-	profile.room_center_weight = minf(center_weight, 0.24)
+	profile.room_center_weight = clampf(center_weight, 0.0, 0.92)
 	profile.dead_zone_width = dead_zone.x
 	profile.dead_zone_height = dead_zone.y
-	profile.forward_look_ahead = minf(lookahead_distance, 0.28)
+	profile.forward_look_ahead = minf(lookahead_distance, 0.40)
 	room.shot_profiles.append(profile)
 	return profile
 
@@ -539,11 +539,11 @@ func _build_ear_room() -> void:
 		Vector3(-8.62, 0.0, -4.55),
 		Vector2(3.75, 3.70),
 		true,
-		5.65,
+		5.00,
 		0.40,
-		Vector3(0.02, 0.0, 0.03),
-		11.5,
-		0.50,
+		Vector3(0.02, 0.0, -0.22),
+		10.3,
+		0.84,
 		&"",
 		&"RearDormCorridor",
 		5.2,
@@ -566,7 +566,7 @@ func _build_ear_room() -> void:
 	var west := _add_box(walls, wall_collision, "DormWing_EarRoomWestCutawayWall", Vector3(WALL_THICKNESS, 2.38, 3.52), Vector3(-10.48, 1.19, -4.62), Color(0.70, 0.71, 0.67))
 	var north := _add_box(walls, wall_collision, "DormWing_EarRoomBackWall_Far", Vector3(3.72, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(-8.62, ROOM_WALL_HEIGHT * 0.5, -6.42), Color(0.72, 0.73, 0.69))
 	var east := _add_box(walls, wall_collision, "DormWing_EarRoomEastReturnCutawayWall", Vector3(WALL_THICKNESS, 2.46, 3.16), Vector3(-6.76, 1.23, -4.84), Color(0.70, 0.71, 0.67))
-	var corridor_cut_wall_height := 2.18
+	var corridor_cut_wall_height := 0.82
 	var wall_left := _add_box(walls, wall_collision, "DormWing_ContinuousCorridorWall_LeftRun", Vector3(1.20, corridor_cut_wall_height, WALL_THICKNESS), Vector3(-9.88, corridor_cut_wall_height * 0.5, -2.65), Color(0.70, 0.71, 0.67))
 	var wall_right := _add_box(walls, wall_collision, "DormWing_ContinuousCorridorWall_RightRun", Vector3(8.00, corridor_cut_wall_height, WALL_THICKNESS), Vector3(-3.98, corridor_cut_wall_height * 0.5, -2.65), Color(0.70, 0.71, 0.67))
 	var left_jamb := _add_box(transition, wall_collision, "DormWing_EarRoomDoorFrame_LeftJamb", Vector3(0.18, 2.26, 0.34), Vector3(-9.25, 1.13, -2.60), Color(0.58, 0.58, 0.54), false)
@@ -587,7 +587,7 @@ func _build_ear_room() -> void:
 	room.cutaway_walls = [room.get_path_to(west), room.get_path_to(east)]
 	room.transition_walls = [room.get_path_to(wall_left), room.get_path_to(wall_right), room.get_path_to(left_jamb), room.get_path_to(right_jamb), room.get_path_to(lintel), room.get_path_to(threshold)]
 	room.default_shot_id = &"Shot_EarRoom"
-	_add_shot_profile(room, &"Shot_EarRoom", 5.65, 0.40, Vector3(0.02, 0.0, 0.02), 11.5, 0.10, Vector2(0.38, 0.30), 0.34)
+	_add_shot_profile(room, &"Shot_EarRoom", 5.00, 0.40, Vector3(0.02, 0.0, -0.22), 10.3, 0.88, Vector2(0.22, 0.18), 0.12)
 
 	_add_marker(room, "SpawnPoints", "Spawn_EarRoom_FromCorridor", PLAYER_START)
 	_add_marker(room, "Exits", "Exit_EarRoom_ToCorridor", Vector3(-8.60, 0.08, -2.38))
@@ -603,11 +603,11 @@ func _build_rear_dorm_corridor() -> void:
 		Vector3(-5.12, 0.0, -1.08),
 		Vector2(12.0, 2.30),
 		false,
-		5.85,
+		5.00,
 		0.42,
-		Vector3(0.04, 0.0, -0.02),
-		11.8,
-		0.55,
+		Vector3(0.04, 0.0, -0.12),
+		10.3,
+		0.72,
 		&"EarRoom",
 		&"SmallGarden",
 		5.4,
@@ -652,7 +652,7 @@ func _build_rear_dorm_corridor() -> void:
 	room.cutaway_walls = [room.get_path_to(south_left), room.get_path_to(south_mid)]
 	room.transition_walls = [room.get_path_to(west)]
 	room.default_shot_id = &"Shot_RearCorridor"
-	_add_shot_profile(room, &"Shot_RearCorridor", 5.85, 0.42, Vector3(0.03, 0.0, -0.02), 11.8, 0.04, Vector2(0.40, 0.30), 0.30)
+	_add_shot_profile(room, &"Shot_RearCorridor", 5.00, 0.42, Vector3(0.03, 0.0, -0.12), 10.3, 0.74, Vector2(0.30, 0.22), 0.14)
 
 	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromEarRoom", Vector3(-8.60, 0.08, -1.28))
 	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromGarden", Vector3(0.10, 0.08, -0.42))
@@ -1015,8 +1015,8 @@ func _build_ear_room_door(parent: Node3D):
 func _build_camera_zones() -> void:
 	if _camera_zones_root == null:
 		return
-	_add_camera_zone(&"EarRoom", Vector3(-8.62, 0.0, -4.55), 5.65, 5.0, 7.4, 24.0, 62.0)
-	_add_camera_zone(&"RearDormCorridor", Vector3(-5.12, 0.0, -1.08), 5.85, 5.1, 7.6, 22.0, 68.0)
+	_add_camera_zone(&"EarRoom", Vector3(-8.62, 0.0, -4.55), 5.00, 4.6, 6.8, 24.0, 62.0)
+	_add_camera_zone(&"RearDormCorridor", Vector3(-5.12, 0.0, -1.08), 5.00, 4.6, 6.8, 22.0, 68.0)
 	_add_camera_zone(&"SmallGarden", Vector3(2.35, 0.0, 4.20), 10.2, 7.2, 14.4, 4.0, 92.0)
 	_add_camera_zone(&"Crossroad", Vector3(8.05, 0.0, 3.45), 9.8, 7.0, 13.4, 12.0, 82.0)
 	_add_camera_zone(&"CremationHallEntrance", Vector3(10.25, 0.0, 3.05), 9.8, 7.0, 13.4, 12.0, 82.0)
@@ -3635,6 +3635,7 @@ func _update_capture() -> void:
 
 func _capture_preset(capture_name: String) -> Dictionary:
 	var presets := {
+		"00_earroom_start": {"player": PLAYER_START, "room": &"EarRoom"},
 		"01_earroom_approaching_doorway": {"player": Vector3(-8.60, 0.08, -3.05), "room": &"EarRoom"},
 		"02_crossing_earroom_to_corridor": {"player": Vector3(-8.60, 0.08, -2.45), "room": &"EarRoom", "boundary": true},
 		"03_corridor_approaching_garden": {"player": Vector3(-0.26, 0.08, -0.20), "room": &"RearDormCorridor"},

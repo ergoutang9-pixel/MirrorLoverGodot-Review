@@ -188,15 +188,17 @@ func set_logic_zone_context(room: DioramaRoom, preserve_camera_state := true, im
 		_camera_tween.kill()
 		_camera_tween = null
 	if not preserve_camera_state:
+		if _room != null:
+			target_camera_size = _room.get_camera_size()
+			camera_distance = _room.get_camera_distance()
+			if immediate:
+				camera_size = target_camera_size
 		if immediate:
 			_has_focus_anchor = false
 			_position_velocity = Vector3.ZERO
 			if _player != null:
 				global_position = _position_for_focus(_target_focus_position())
 				_has_camera_position = true
-		elif _room != null and not lock_camera_scale:
-			target_camera_size = _room.get_camera_size()
-			camera_distance = _room.get_camera_distance()
 	_lock_camera()
 
 

@@ -125,7 +125,8 @@ func get_camera_target_offset() -> Vector3:
 
 
 func get_camera_room_center_weight() -> float:
-	return 0.0
+	var shot := active_shot()
+	return float(shot.get("room_center_weight")) if shot != null else camera_room_center_weight
 
 
 func get_camera_dead_zone() -> Vector2:
@@ -139,11 +140,22 @@ func get_camera_lookahead_distance() -> float:
 
 
 func focus_position(player_position: Vector3, player_velocity := Vector3.ZERO) -> Vector3:
+	var center_weight := get_camera_room_center_weight()
 	var planar_velocity := Vector3(player_velocity.x, 0.0, player_velocity.z)
 	var lookahead := Vector3.ZERO
 	if planar_velocity.length_squared() > 0.0025:
-		lookahead = planar_velocity.normalized() * get_camera_lookahead_distance()
-	return player_position + camera_offset + get_camera_target_offset() + lookahead
+		lookahead = planar_velocity.normalized() * get_camera_lookahead_distance() * (1.0 - center_weight)
+	var player_focus := player_position + camera_offset + get_camera_target_offset() + lookahead
+	if center_weight <= 0.001:
+		return player_focus
+
+	var anchor_position := global_position
+	if center != null:
+		anchor_position = center.global_position
+	if camera_anchor != null:
+		anchor_position = camera_anchor.global_position
+	var room_focus := anchor_position + camera_offset + get_camera_target_offset()
+	return player_focus.lerp(room_focus, center_weight)
 
 
 func _shot_profile(shot_id: StringName) -> Resource:

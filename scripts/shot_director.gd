@@ -129,6 +129,7 @@ func apply_camera_profile(room: DioramaRoom, immediate := false) -> void:
 func _apply_logic_zone(room: DioramaRoom, immediate := false) -> void:
 	if room == null:
 		return
+	var previous_room := active_room
 	active_room = room
 	active_portal = null
 	_pending_commit_room = null
@@ -136,6 +137,7 @@ func _apply_logic_zone(room: DioramaRoom, immediate := false) -> void:
 	camera_transition_t = 0.0
 	_camera_transition_target_t = 0.0
 	camera_owner = "Shot"
+	room.set_active_shot(room.default_shot_id)
 	active_shot_id = EXPLORATION_FOLLOW_SHOT
 	current_visibility_state = "Continuous"
 	visibility_owner_id = room.room_id
@@ -145,7 +147,8 @@ func _apply_logic_zone(room: DioramaRoom, immediate := false) -> void:
 	_apply_camera_zone(room)
 	if camera_rig != null and player != null:
 		if continuous_spatial_units and camera_rig.has_method("set_logic_zone_context"):
-			camera_rig.set_logic_zone_context(room, true, immediate)
+			var preserve_camera_state := previous_room != null and previous_room.spatial_unit_id == room.spatial_unit_id
+			camera_rig.set_logic_zone_context(room, preserve_camera_state, immediate)
 		else:
 			camera_rig.clear_portal_blend(room, immediate)
 		camera_rig.follow_player(player, immediate)
