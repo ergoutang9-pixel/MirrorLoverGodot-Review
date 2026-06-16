@@ -112,7 +112,12 @@ var _auto_light_ratio_immediate_test := false
 var _auto_garden_return_video := false
 var _auto_wall_expansion_video := false
 var _auto_scale_review_video := false
+var _auto_unit_a_reference_video := false
 var _auto_speed_override := -1.0
+var _auto_unit_a_reference_elapsed := 0.0
+var _auto_unit_a_reference_phase := 0
+var _auto_unit_a_reference_waypoints: Array[Vector3] = []
+var _auto_unit_a_reference_index := 0
 var _auto_test_cases: Array = []
 var _auto_test_index := -1
 var _auto_test_target := Vector3.ZERO
@@ -531,13 +536,13 @@ func _add_shot_profile(
 func _build_ear_room() -> void:
 	var room := _create_room(
 		"EarRoom",
-		Vector3(-8.6, 0.0, -4.75),
-		Vector2(3.6, 4.2),
+		Vector3(-8.62, 0.0, -4.55),
+		Vector2(3.75, 3.70),
 		true,
-		5.8,
-		0.55,
-		Vector3(0.05, 0.0, 0.05),
-		12.2,
+		5.65,
+		0.40,
+		Vector3(0.02, 0.0, 0.03),
+		11.5,
 		0.50,
 		&"",
 		&"RearDormCorridor",
@@ -552,51 +557,60 @@ func _build_ear_room() -> void:
 	var wall_collision := _arch_group("Unit_A_DormWing", "Collisions/Walls")
 	var prop_collision := _group(room, "Collisions/PropCollisions")
 
-	_add_box(floor, floor_collision, "DormWing_EarRoomInsetFloor", Vector3(3.55, FLOOR_THICKNESS, 4.10), Vector3(-8.62, -0.08, -4.74), Color(0.64, 0.65, 0.62), false)
-	var west := _add_box(walls, wall_collision, "DormWing_EarRoomWestWall_NearCutaway", Vector3(WALL_THICKNESS, ROOM_WALL_HEIGHT, 4.05), Vector3(-10.40, ROOM_WALL_HEIGHT * 0.5, -4.78), Color(0.72, 0.73, 0.70))
-	var north := _add_box(walls, wall_collision, "DormWing_EarRoomBackWall_Far", Vector3(3.55, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(-8.62, ROOM_WALL_HEIGHT * 0.5, -6.85), Color(0.72, 0.73, 0.70))
-	var east := _add_box(walls, wall_collision, "DormWing_EarRoomEastReturnWall", Vector3(WALL_THICKNESS, ROOM_WALL_HEIGHT, 3.96), Vector3(-6.84, ROOM_WALL_HEIGHT * 0.5, -4.82), Color(0.72, 0.73, 0.70))
-	var rear_wall_l := _add_box(walls, wall_collision, "DormWing_SharedRearWall_LeftRun", Vector3(1.34, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(-9.84, ROOM_WALL_HEIGHT * 0.5, -2.65), Color(0.70, 0.71, 0.68))
-	var rear_wall_r := _add_box(walls, wall_collision, "DormWing_SharedRearWall_RightRun", Vector3(6.88, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(-4.60, ROOM_WALL_HEIGHT * 0.5, -2.65), Color(0.70, 0.71, 0.68))
-	var lintel := _add_box(transition, null, "DormWing_EarRoomDoor_Lintel", Vector3(1.10, 0.36, WALL_THICKNESS), Vector3(-8.60, 2.36, -2.65), Color(0.64, 0.65, 0.61), false)
-	var threshold := _add_box(transition, floor_collision, "DormWing_EarRoomDoor_Threshold", Vector3(1.12, FLOOR_THICKNESS, 0.62), Vector3(-8.60, -0.08, -2.36), Color(0.49, 0.51, 0.48), false)
+	_add_box(floor, floor_collision, "DormWing_EarRoomFloor_ContinuousPlankField", Vector3(3.70, FLOOR_THICKNESS, 3.68), Vector3(-8.62, -0.08, -4.55), Color(0.62, 0.63, 0.59), false)
+	_add_box(floor, floor_collision, "DormWing_EarRoomDoor_FloorBlend", Vector3(1.30, FLOOR_THICKNESS, 0.54), Vector3(-8.60, -0.08, -2.72), Color(0.60, 0.61, 0.57), false)
+	for i in range(5):
+		var plank_z := -6.08 + float(i) * 0.70
+		_add_box(floor, null, "DormWing_EarRoom_PlankSeam_%d" % i, Vector3(3.50, 0.018, 0.035), Vector3(-8.62, 0.012, plank_z), Color(0.43, 0.45, 0.42), false)
+
+	var west := _add_box(walls, wall_collision, "DormWing_EarRoomWestCutawayWall", Vector3(WALL_THICKNESS, 2.38, 3.52), Vector3(-10.48, 1.19, -4.62), Color(0.70, 0.71, 0.67))
+	var north := _add_box(walls, wall_collision, "DormWing_EarRoomBackWall_Far", Vector3(3.72, ROOM_WALL_HEIGHT, WALL_THICKNESS), Vector3(-8.62, ROOM_WALL_HEIGHT * 0.5, -6.42), Color(0.72, 0.73, 0.69))
+	var east := _add_box(walls, wall_collision, "DormWing_EarRoomEastReturnCutawayWall", Vector3(WALL_THICKNESS, 2.46, 3.16), Vector3(-6.76, 1.23, -4.84), Color(0.70, 0.71, 0.67))
+	var corridor_cut_wall_height := 2.18
+	var wall_left := _add_box(walls, wall_collision, "DormWing_ContinuousCorridorWall_LeftRun", Vector3(1.20, corridor_cut_wall_height, WALL_THICKNESS), Vector3(-9.88, corridor_cut_wall_height * 0.5, -2.65), Color(0.70, 0.71, 0.67))
+	var wall_right := _add_box(walls, wall_collision, "DormWing_ContinuousCorridorWall_RightRun", Vector3(8.00, corridor_cut_wall_height, WALL_THICKNESS), Vector3(-3.98, corridor_cut_wall_height * 0.5, -2.65), Color(0.70, 0.71, 0.67))
+	var left_jamb := _add_box(transition, wall_collision, "DormWing_EarRoomDoorFrame_LeftJamb", Vector3(0.18, 2.26, 0.34), Vector3(-9.25, 1.13, -2.60), Color(0.58, 0.58, 0.54), false)
+	var right_jamb := _add_box(transition, wall_collision, "DormWing_EarRoomDoorFrame_RightJamb", Vector3(0.18, 2.26, 0.34), Vector3(-7.96, 1.13, -2.60), Color(0.58, 0.58, 0.54), false)
+	var lintel := _add_box(transition, null, "DormWing_EarRoomDoor_Lintel", Vector3(1.46, 0.36, 0.34), Vector3(-8.60, 2.36, -2.60), Color(0.62, 0.63, 0.59), false)
+	var threshold := _add_box(transition, floor_collision, "DormWing_EarRoomDoor_Threshold", Vector3(1.34, FLOOR_THICKNESS, 0.72), Vector3(-8.60, -0.08, -2.36), Color(0.48, 0.50, 0.46), false)
 	_ear_room_door = _build_ear_room_door(transition)
 
-	_add_box(props, prop_collision, "EarRoom_Bed", Vector3(2.02, 0.48, 0.92), Vector3(-9.35, 0.24, -5.76), Color(0.77, 0.76, 0.70))
-	_add_box(props, null, "EarRoom_BedPillow", Vector3(0.58, 0.18, 0.50), Vector3(-9.92, 0.58, -5.76), Color(0.83, 0.82, 0.77), false)
-	_add_box(props, prop_collision, "EarRoom_WorkDesk", Vector3(1.10, 0.78, 0.72), Vector3(-7.28, 0.39, -5.42), Color(0.58, 0.55, 0.48))
-	_add_box(props, prop_collision, "EarRoom_Chair", Vector3(0.44, 0.82, 0.44), Vector3(-7.28, 0.41, -4.72), Color(0.52, 0.50, 0.44))
-	_add_box(props, null, "EarRoom_WallNoticeBoard", Vector3(1.10, 0.70, 0.06), Vector3(-8.62, 1.55, -6.72), Color(0.44, 0.46, 0.42), false)
-	_add_box(props, null, "EarRoom_ShoesByBed", Vector3(0.44, 0.10, 0.28), Vector3(-10.02, 0.05, -4.72), Color(0.38, 0.37, 0.33), false)
+	_add_box(props, prop_collision, "EarRoom_NarrowBed", Vector3(1.95, 0.46, 0.86), Vector3(-9.45, 0.23, -5.58), Color(0.76, 0.75, 0.69))
+	_add_box(props, null, "EarRoom_BedPillow", Vector3(0.54, 0.18, 0.46), Vector3(-10.00, 0.55, -5.58), Color(0.83, 0.82, 0.77), false)
+	_add_box(props, prop_collision, "EarRoom_WorkDesk", Vector3(1.08, 0.74, 0.68), Vector3(-7.36, 0.37, -5.28), Color(0.56, 0.54, 0.47))
+	_add_box(props, prop_collision, "EarRoom_Chair", Vector3(0.42, 0.72, 0.42), Vector3(-7.42, 0.36, -4.62), Color(0.50, 0.49, 0.43))
+	_add_box(props, null, "EarRoom_DutyNoticeOnBackWall", Vector3(1.12, 0.66, 0.06), Vector3(-8.62, 1.50, -6.28), Color(0.43, 0.46, 0.42), false)
+	_add_box(props, null, "EarRoom_DoorSidePoster", Vector3(0.72, 0.58, 0.06), Vector3(-7.32, 1.48, -2.78), Color(0.46, 0.44, 0.38), false)
+	_add_box(props, null, "EarRoom_ClutterByDoor", Vector3(0.44, 0.11, 0.28), Vector3(-8.08, 0.06, -3.12), Color(0.40, 0.38, 0.33), false)
 
 	room.main_walls = [room.get_path_to(north)]
 	room.cutaway_walls = [room.get_path_to(west), room.get_path_to(east)]
-	room.transition_walls = [room.get_path_to(rear_wall_l), room.get_path_to(rear_wall_r), room.get_path_to(lintel), room.get_path_to(threshold)]
+	room.transition_walls = [room.get_path_to(wall_left), room.get_path_to(wall_right), room.get_path_to(left_jamb), room.get_path_to(right_jamb), room.get_path_to(lintel), room.get_path_to(threshold)]
 	room.default_shot_id = &"Shot_EarRoom"
-	_add_shot_profile(room, &"Shot_EarRoom", 5.8, 0.55, Vector3(0.05, 0.0, -0.04), 12.6, 0.48, Vector2(0.46, 0.36), 0.60)
+	_add_shot_profile(room, &"Shot_EarRoom", 5.65, 0.40, Vector3(0.02, 0.0, 0.02), 11.5, 0.10, Vector2(0.38, 0.30), 0.34)
 
 	_add_marker(room, "SpawnPoints", "Spawn_EarRoom_FromCorridor", PLAYER_START)
-	_add_marker(room, "Exits", "Exit_EarRoom_ToCorridor", Vector3(-8.60, 0.08, -2.45))
-	_add_transition(room, "EarRoom_ToCorridor", Vector3(-8.60, 0.08, -3.05), Vector3(-8.60, 0.08, -2.56), Vector3(-8.60, 0.08, -2.05))
-	_add_marker(room, "InteractionMarkers", "BedMarker", Vector3(-9.55, 0.08, -5.20))
-	_add_marker(room, "InteractionMarkers", "DeskMarker", Vector3(-7.20, 0.08, -5.03))
-	_add_marker(room, "InteractionMarkers", "EarRoomDoorMarker", Vector3(-8.60, 0.08, -2.86))
+	_add_marker(room, "Exits", "Exit_EarRoom_ToCorridor", Vector3(-8.60, 0.08, -2.38))
+	_add_transition(room, "EarRoom_ToCorridor", Vector3(-8.60, 0.08, -3.03), Vector3(-8.60, 0.08, -2.50), Vector3(-8.60, 0.08, -1.78))
+	_add_marker(room, "InteractionMarkers", "BedMarker", Vector3(-9.55, 0.08, -5.18))
+	_add_marker(room, "InteractionMarkers", "DeskMarker", Vector3(-7.35, 0.08, -4.94))
+	_add_marker(room, "InteractionMarkers", "EarRoomDoorMarker", Vector3(-8.60, 0.08, -2.98))
 
 
 func _build_rear_dorm_corridor() -> void:
 	var room := _create_room(
 		"RearDormCorridor",
-		Vector3(-4.6, 0.0, -1.0),
-		Vector2(11.6, 1.85),
+		Vector3(-5.12, 0.0, -1.08),
+		Vector2(12.0, 2.30),
 		false,
-		7.8,
-		0.65,
-		Vector3(0.25, 0.0, 0.0),
-		15.5,
+		5.85,
+		0.42,
+		Vector3(0.04, 0.0, -0.02),
+		11.8,
 		0.55,
 		&"EarRoom",
 		&"SmallGarden",
-		8.0,
+		5.4,
 		0.92
 	)
 	var floor := _arch_group("Unit_A_DormWing", "Floors")
@@ -608,26 +622,28 @@ func _build_rear_dorm_corridor() -> void:
 	var hidden_collision := _group(room, "Collisions/HiddenBoundaryCollisions")
 	var prop_collision := _group(room, "Collisions/PropCollisions")
 
-	_add_box(floor, floor_collision, "DormWing_RearCorridor_Floor", Vector3(11.45, FLOOR_THICKNESS, 2.12), Vector3(-4.62, -0.08, -1.28), Color(0.62, 0.63, 0.60), false)
-	_add_box(floor, floor_collision, "DormWing_RearCorridor_DoorFlushStrip", Vector3(1.18, FLOOR_THICKNESS, 0.72), Vector3(-8.60, -0.08, -2.08), Color(0.60, 0.61, 0.58), false)
-	_add_box(floor, floor_collision, "DormWing_GardenExitLanding", Vector3(2.15, FLOOR_THICKNESS, 1.42), Vector3(0.04, -0.08, -0.05), Color(0.59, 0.61, 0.58), false)
+	_add_box(floor, floor_collision, "DormWing_RearCorridor_Floor_ContinuousSidePassage", Vector3(12.05, FLOOR_THICKNESS, 2.56), Vector3(-5.10, -0.08, -1.36), Color(0.61, 0.62, 0.58), false)
+	_add_box(floor, floor_collision, "DormWing_RearCorridor_DoorInteriorFlush", Vector3(1.40, FLOOR_THICKNESS, 0.48), Vector3(-8.60, -0.08, -2.06), Color(0.58, 0.60, 0.56), false)
+	_add_box(floor, floor_collision, "DormWing_RearCorridor_GardenApproachKeptLocal", Vector3(2.10, FLOOR_THICKNESS, 1.18), Vector3(0.05, -0.08, -0.38), Color(0.58, 0.60, 0.56), false)
+	for i in range(9):
+		var plank_x := -10.24 + float(i) * 1.28
+		_add_box(floor, null, "DormWing_RearCorridor_PlankBreak_%d" % i, Vector3(0.035, 0.018, 2.34), Vector3(plank_x, 0.012, -1.36), Color(0.43, 0.45, 0.42), false)
 
-	var south_left := _add_box(walls, wall_collision, "DormWing_RearCorridor_OuterRailing_Left_NearCutaway", Vector3(5.05, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(-7.45, LOW_WALL_HEIGHT * 0.5, -0.08), Color(0.58, 0.61, 0.58))
-	var south_mid := _add_box(walls, wall_collision, "DormWing_RearCorridor_OuterRailing_Mid_NearCutaway", Vector3(3.00, LOW_WALL_HEIGHT, WALL_THICKNESS), Vector3(-2.15, LOW_WALL_HEIGHT * 0.5, -0.08), Color(0.58, 0.61, 0.58))
-	var west := _add_box(walls, wall_collision, "DormWing_RearCorridor_WestEndWall", Vector3(WALL_THICKNESS, ROOM_WALL_HEIGHT, 2.05), Vector3(-10.40, ROOM_WALL_HEIGHT * 0.5, -1.34), Color(0.70, 0.71, 0.68))
-	_add_hidden_collision(hidden_collision, "RearCorridor_EastEndHiddenBoundary", Vector3(WALL_THICKNESS, 1.8, 1.45), Vector3(1.20, 0.90, -1.12))
-	_add_box(transition, null, "DormWing_GardenExit_OverheadBeam", Vector3(2.05, 0.24, 0.14), Vector3(0.08, 2.18, 0.34), Color(0.54, 0.56, 0.53), false)
+	var south_left := _add_box(walls, wall_collision, "DormWing_RearCorridor_LowCutawayRail_Left", Vector3(4.32, 0.78, WALL_THICKNESS), Vector3(-7.90, 0.39, -0.15), Color(0.56, 0.59, 0.55))
+	var south_mid := _add_box(walls, wall_collision, "DormWing_RearCorridor_LowCutawayRail_Mid", Vector3(3.10, 0.72, WALL_THICKNESS), Vector3(-3.08, 0.36, -0.15), Color(0.56, 0.59, 0.55))
+	var west := _add_box(walls, wall_collision, "DormWing_RearCorridor_WestEndWall", Vector3(WALL_THICKNESS, 2.40, 2.24), Vector3(-11.10, 1.20, -1.32), Color(0.68, 0.69, 0.65))
+	_add_hidden_collision(hidden_collision, "RearCorridor_EastEndHiddenBoundary", Vector3(WALL_THICKNESS, 1.8, 1.55), Vector3(1.15, 0.90, -1.05))
+	_add_box(transition, null, "DormWing_GardenExit_KeptDimBeam", Vector3(1.92, 0.20, 0.14), Vector3(0.05, 2.12, 0.18), Color(0.50, 0.52, 0.49), false)
 
 	for i in range(4):
-		var x := -7.85 + float(i) * 2.35
-		_add_box(props, null, "RearCorridor_HighWindow_%d" % i, Vector3(0.98, 0.36, 0.06), Vector3(x, 1.78, -1.80), Color(0.42, 0.45, 0.45), false)
-	_add_box(props, null, "RearCorridor_Radiator", Vector3(0.94, 0.62, 0.16), Vector3(-4.40, 0.36, -1.75), Color(0.55, 0.56, 0.53), false)
-	_add_box(props, null, "RearCorridor_DutyBoard", Vector3(1.25, 0.72, 0.08), Vector3(-2.95, 1.34, -1.82), Color(0.43, 0.47, 0.43), false)
-	_add_box(props, prop_collision, "RearCorridor_NarrowLedgerTable", Vector3(0.92, 0.82, 0.22), Vector3(-1.15, 0.41, -1.79), Color(0.56, 0.54, 0.48))
-	_add_capsule(props, "CorridorNPC", Vector3(-6.40, 0.05, -0.70), Color(0.72, 0.72, 0.68), 0.28, REFERENCE_HUMAN_HEIGHT)
+		var x := -7.60 + float(i) * 2.30
+		_add_box(props, null, "RearCorridor_HighWindow_%d" % i, Vector3(0.90, 0.34, 0.06), Vector3(x, 1.76, -2.50), Color(0.42, 0.45, 0.45), false)
+	_add_box(props, null, "RearCorridor_Radiator", Vector3(0.88, 0.58, 0.16), Vector3(-4.55, 0.34, -2.48), Color(0.55, 0.56, 0.52), false)
+	_add_box(props, null, "RearCorridor_DutyBoard", Vector3(1.18, 0.68, 0.08), Vector3(-2.95, 1.28, -2.49), Color(0.43, 0.47, 0.43), false)
+	_add_box(props, prop_collision, "RearCorridor_NarrowLedgerTable", Vector3(0.88, 0.76, 0.22), Vector3(-1.15, 0.38, -2.38), Color(0.55, 0.53, 0.47))
 
-	var shared_left := find_child("DormWing_SharedRearWall_LeftRun", true, false) as Node3D
-	var shared_right := find_child("DormWing_SharedRearWall_RightRun", true, false) as Node3D
+	var shared_left := find_child("DormWing_ContinuousCorridorWall_LeftRun", true, false) as Node3D
+	var shared_right := find_child("DormWing_ContinuousCorridorWall_RightRun", true, false) as Node3D
 	room.main_walls = []
 	if shared_left != null:
 		room.main_walls.append(room.get_path_to(shared_left))
@@ -636,15 +652,15 @@ func _build_rear_dorm_corridor() -> void:
 	room.cutaway_walls = [room.get_path_to(south_left), room.get_path_to(south_mid)]
 	room.transition_walls = [room.get_path_to(west)]
 	room.default_shot_id = &"Shot_RearCorridor"
-	_add_shot_profile(room, &"Shot_RearCorridor", 7.8, 0.65, Vector3(0.04, 0.0, -0.02), 16.0, 0.12, Vector2(0.46, 0.32), 0.55)
+	_add_shot_profile(room, &"Shot_RearCorridor", 5.85, 0.42, Vector3(0.03, 0.0, -0.02), 11.8, 0.04, Vector2(0.40, 0.30), 0.30)
 
-	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromEarRoom", Vector3(-8.60, 0.08, -1.12))
-	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromGarden", Vector3(0.15, 0.08, -0.35))
-	_add_marker(room, "Exits", "Exit_Corridor_ToEarRoom", Vector3(-8.60, 0.08, -2.05))
-	_add_marker(room, "Exits", "Exit_Corridor_ToGarden", Vector3(0.08, 0.08, 0.38))
-	_add_transition(room, "Corridor_ToGarden", Vector3(-0.25, 0.08, -0.18), Vector3(0.08, 0.08, 0.28), Vector3(0.38, 0.08, 0.76))
-	_add_marker(room, "InteractionMarkers", "DutyBoardMarker", Vector3(-2.95, 0.08, -1.72))
-	_add_marker(room, "InteractionMarkers", "LedgerMarker", Vector3(-1.15, 0.08, -1.36))
+	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromEarRoom", Vector3(-8.60, 0.08, -1.28))
+	_add_marker(room, "SpawnPoints", "Spawn_Corridor_FromGarden", Vector3(0.10, 0.08, -0.42))
+	_add_marker(room, "Exits", "Exit_Corridor_ToEarRoom", Vector3(-8.60, 0.08, -2.02))
+	_add_marker(room, "Exits", "Exit_Corridor_ToGarden", Vector3(0.08, 0.08, 0.32))
+	_add_transition(room, "Corridor_ToGarden", Vector3(-0.25, 0.08, -0.32), Vector3(0.08, 0.08, 0.22), Vector3(0.38, 0.08, 0.74))
+	_add_marker(room, "InteractionMarkers", "DutyBoardMarker", Vector3(-2.95, 0.08, -2.18))
+	_add_marker(room, "InteractionMarkers", "LedgerMarker", Vector3(-1.15, 0.08, -2.08))
 
 
 func _build_small_garden() -> void:
@@ -954,7 +970,7 @@ func _add_transition(room: DioramaRoom, transition_name: String, approach_pos: V
 func _build_ear_room_door(parent: Node3D):
 	var door = DOOR_STATE_SCRIPT.new()
 	door.name = "EarRoom_Door_ToCorridor"
-	door.position = Vector3(-9.14, 0.0, -2.51)
+	door.position = Vector3(-9.14, 0.0, -2.58)
 	door.closed_yaw_degrees = 0.0
 	door.open_yaw_degrees = -92.0
 	door.animation_duration = 0.36
@@ -990,17 +1006,17 @@ func _build_ear_room_door(parent: Node3D):
 	door.collision_shape_path = door.get_path_to(collision_shape)
 	door.door_state = DOOR_STATE_SCRIPT.CLOSED
 	parent.add_child(door)
-	_ear_room_door_prompt = _add_scale_label(parent, "EarRoom_DoorPrompt", "E Open Door", Vector3(-8.58, 2.38, -2.25))
+	_ear_room_door_prompt = _add_scale_label(parent, "EarRoom_DoorPrompt", "E Open Door", Vector3(-8.58, 2.36, -2.30))
 	_ear_room_door_prompt.visible = false
-	_add_debug_box(_collision_debug_root, "EarRoom_DoorLeaf_Collision_Debug", shape.size, Vector3(-8.62, 1.04, -2.51), Color(0.92, 0.28, 0.20, 0.24))
+	_add_debug_box(_collision_debug_root, "EarRoom_DoorLeaf_Collision_Debug", shape.size, Vector3(-8.62, 1.04, -2.58), Color(0.92, 0.28, 0.20, 0.24))
 	return door
 
 
 func _build_camera_zones() -> void:
 	if _camera_zones_root == null:
 		return
-	_add_camera_zone(&"EarRoom", Vector3(-8.60, 0.0, -4.75), 8.8, 6.2, 11.0, 20.0, 64.0)
-	_add_camera_zone(&"RearDormCorridor", Vector3(-4.60, 0.0, -1.00), 9.2, 6.8, 12.6, 16.0, 78.0)
+	_add_camera_zone(&"EarRoom", Vector3(-8.62, 0.0, -4.55), 5.65, 5.0, 7.4, 24.0, 62.0)
+	_add_camera_zone(&"RearDormCorridor", Vector3(-5.12, 0.0, -1.08), 5.85, 5.1, 7.6, 22.0, 68.0)
 	_add_camera_zone(&"SmallGarden", Vector3(2.35, 0.0, 4.20), 10.2, 7.2, 14.4, 4.0, 92.0)
 	_add_camera_zone(&"Crossroad", Vector3(8.05, 0.0, 3.45), 9.8, 7.0, 13.4, 12.0, 82.0)
 	_add_camera_zone(&"CremationHallEntrance", Vector3(10.25, 0.0, 3.05), 9.8, 7.0, 13.4, 12.0, 82.0)
@@ -1111,8 +1127,8 @@ func _build_scale_debug_visuals() -> void:
 	_add_scale_label(labels, "OneMeterCube_Label", "1 m cube", Vector3(-10.9, 1.18, -6.20))
 	_add_scale_label(labels, "Human_Label", "Reference human 1.75 m", Vector3(-9.78, 1.95, -3.58))
 
-	_add_scale_label(labels, "EarRoom_Dimensions", "EarRoom 3.6 x 4.2 m / door 1.08 x 2.18 m", Vector3(-8.65, 0.08, -7.35))
-	_add_scale_label(labels, "RearCorridor_Dimensions", "Rear corridor 11.6 x 1.85 m / clear walk ~1.55 m", Vector3(-4.60, 0.08, 0.65))
+	_add_scale_label(labels, "EarRoom_Dimensions", "Ear room 3.7 x 3.7 m / shared wall door cut", Vector3(-8.65, 0.08, -6.95))
+	_add_scale_label(labels, "RearCorridor_Dimensions", "Side corridor 12.0 x 2.3 m / local interior view", Vector3(-5.10, 0.08, 0.55))
 	_add_scale_label(labels, "SmallGarden_Dimensions", "Small garden 8.6 x 9.8 m / tree crown ~5.5 m", Vector3(2.95, 0.08, 9.65))
 	_add_scale_label(labels, "Crossroad_Dimensions", "Crossroad turn 3.0 x 3.2 m / clear path 1.55 m", Vector3(7.55, 0.08, 5.15))
 	_add_scale_label(labels, "CremationEntrance_Dimensions", "Entrance porch 3.2 x 3.4 m / industrial door 1.45 x 2.45 m", Vector3(9.60, 0.08, 5.45))
@@ -1390,10 +1406,10 @@ func _make_player() -> DioramaPlayer:
 func _make_camera_rig() -> DioramaCameraRig:
 	var rig := CAMERA_RIG_SCRIPT.new() as DioramaCameraRig
 	rig.name = "CameraRig"
-	rig.fixed_rotation_degrees = Vector3(-46.0, 42.0, 0.0)
-	rig.camera_distance = 18.0
-	rig.follow_smoothing = 0.36
-	rig.camera_size = 9.6
+	rig.fixed_rotation_degrees = Vector3(-42.0, 42.0, 0.0)
+	rig.camera_distance = 11.5
+	rig.follow_smoothing = 0.32
+	rig.camera_size = 5.65
 	rig.lock_camera_scale = true
 
 	var camera := Camera3D.new()
@@ -1724,7 +1740,7 @@ func _play_opening_fade() -> void:
 
 
 func _any_automation_requested() -> bool:
-	return _auto_right or _auto_route or _auto_route_test or _auto_test or _auto_portal_test or _auto_corridor_garden_test or _auto_tree_occlusion_test or _auto_wall_visibility_test or _auto_wall_expansion_state_test or _auto_collision_regression_test or _auto_scale_clearance_test or _auto_door_clearance_test or _auto_interaction_clearance_test or _auto_camera_controls_test or _auto_dialogue_test or _auto_transition_overlay_test or _auto_furnace_event_test or _auto_ear_room_corridor_continuity_test or _auto_garden_porch_continuity_test or _auto_cremation_hall_spatial_unit_test or _auto_portal_no_whole_room_visibility_switch_test or _auto_camera_state_across_threshold_test or _auto_single_active_camera_test or _auto_door_state_and_visibility_test or _auto_occlusion_rotation_regression_test or _auto_same_unit_portal_logic_only_test or _auto_interior_camera_policy_test or _auto_dynamic_occlusion_rotation_test or _auto_adjacent_preview_disabled_test or _auto_door_interaction_collision_test or _auto_lighting_continuity_test or _auto_spatial_connection_test or _auto_round_trip_regression_test or _auto_architecture_layer_test or _auto_unit_a_structure_test or _auto_unit_b_structure_test or _auto_unit_c_structure_test or _auto_camera_focus_preserve_test or _auto_cutaway_material_cache_test or _auto_light_ratio_immediate_test
+	return _auto_right or _auto_route or _auto_route_test or _auto_test or _auto_portal_test or _auto_corridor_garden_test or _auto_tree_occlusion_test or _auto_wall_visibility_test or _auto_wall_expansion_state_test or _auto_collision_regression_test or _auto_scale_clearance_test or _auto_door_clearance_test or _auto_interaction_clearance_test or _auto_camera_controls_test or _auto_dialogue_test or _auto_transition_overlay_test or _auto_furnace_event_test or _auto_ear_room_corridor_continuity_test or _auto_garden_porch_continuity_test or _auto_cremation_hall_spatial_unit_test or _auto_portal_no_whole_room_visibility_switch_test or _auto_camera_state_across_threshold_test or _auto_single_active_camera_test or _auto_door_state_and_visibility_test or _auto_occlusion_rotation_regression_test or _auto_same_unit_portal_logic_only_test or _auto_interior_camera_policy_test or _auto_dynamic_occlusion_rotation_test or _auto_adjacent_preview_disabled_test or _auto_door_interaction_collision_test or _auto_lighting_continuity_test or _auto_spatial_connection_test or _auto_round_trip_regression_test or _auto_architecture_layer_test or _auto_unit_a_structure_test or _auto_unit_b_structure_test or _auto_unit_c_structure_test or _auto_camera_focus_preserve_test or _auto_cutaway_material_cache_test or _auto_light_ratio_immediate_test or _auto_unit_a_reference_video
 
 
 func _set_hall_accident_state(after_accident: bool) -> void:
@@ -1748,7 +1764,7 @@ func _reapply_hall_state_when_current() -> void:
 func _update_ear_room_door() -> void:
 	if _ear_room_door == null or _player == null:
 		return
-	var threshold := Vector3(-8.60, 0.08, -2.55)
+	var threshold := Vector3(-8.60, 0.08, -2.50)
 	var planar_player := Vector2(_player.global_position.x, _player.global_position.z)
 	var planar_threshold := Vector2(threshold.x, threshold.z)
 	var distance := planar_player.distance_to(planar_threshold)
@@ -1853,6 +1869,7 @@ func _read_automation_env() -> void:
 	_auto_garden_return_video = OS.get_environment("MIRROR_LOVER_GARDEN_RETURN_VIDEO") == "1"
 	_auto_wall_expansion_video = OS.get_environment("MIRROR_LOVER_WALL_EXPANSION_VIDEO") == "1"
 	_auto_scale_review_video = OS.get_environment("MIRROR_LOVER_SCALE_REVIEW_VIDEO") == "1"
+	_auto_unit_a_reference_video = OS.get_environment("MIRROR_LOVER_UNIT_A_REFERENCE_VIDEO") == "1"
 	_capture_dir = OS.get_environment("MIRROR_LOVER_CAPTURE_DIR")
 	_capture_name = OS.get_environment("MIRROR_LOVER_CAPTURE_NAME")
 	var seconds_text := OS.get_environment("MIRROR_LOVER_TEST_SECONDS")
@@ -1867,6 +1884,9 @@ func _read_automation_env() -> void:
 
 
 func _start_automation() -> void:
+	if _auto_unit_a_reference_video:
+		_start_unit_a_reference_video()
+
 	if _auto_right:
 		_set_player_position(Vector3(-4.75, 0.08, -1.00))
 		_force_active_room(&"RearDormCorridor")
@@ -2649,9 +2669,9 @@ func _run_architecture_layer_test() -> void:
 func _run_unit_a_structure_test() -> void:
 	var failures: Array[String] = []
 	await get_tree().process_frame
-	for obsolete_name in ["EarRoom_DoorFrame_LeftPier", "EarRoom_DoorFrame_RightPier", "RearCorridor_EarRoomDoorLanding", "RearCorridor_EarRoomDoorFrame", "RearCorridor_DormWall_Left", "RearCorridor_DormWall_Mid", "RearCorridor_DormWall_Right"]:
+	for obsolete_name in ["EarRoom_DoorFrame_LeftPier", "EarRoom_DoorFrame_RightPier", "RearCorridor_EarRoomDoorLanding", "RearCorridor_EarRoomDoorFrame", "RearCorridor_DormWall_Left", "RearCorridor_DormWall_Mid", "RearCorridor_DormWall_Right", "DormWing_SharedRearWall_LeftRun", "DormWing_SharedRearWall_RightRun"]:
 		_expect(failures, not _node3d_exists(obsolete_name), "obsolete duplicate Unit A node still exists: %s" % obsolete_name)
-	for required_name in ["DormWing_SharedRearWall_LeftRun", "DormWing_SharedRearWall_RightRun", "DormWing_EarRoomDoor_Lintel", "DormWing_EarRoomDoor_Threshold", "DormWing_RearCorridor_Floor"]:
+	for required_name in ["DormWing_ContinuousCorridorWall_LeftRun", "DormWing_ContinuousCorridorWall_RightRun", "DormWing_EarRoomDoorFrame_LeftJamb", "DormWing_EarRoomDoorFrame_RightJamb", "DormWing_EarRoomDoor_Lintel", "DormWing_EarRoomDoor_Threshold", "DormWing_EarRoomFloor_ContinuousPlankField", "DormWing_RearCorridor_Floor_ContinuousSidePassage"]:
 		_expect(failures, _node3d_exists(required_name), "missing Unit A structural node %s" % required_name)
 	_expect(failures, _ear_room_door != null, "missing ear room DoorRoot")
 	if _ear_room_door != null:
@@ -2950,6 +2970,8 @@ func _finish_static_test(test_name: String, failures: Array[String]) -> void:
 
 
 func _update_automation(delta: float) -> void:
+	if _auto_unit_a_reference_video:
+		_update_unit_a_reference_video(delta)
 	if _auto_right:
 		_update_auto_right(delta)
 	if _auto_route:
@@ -2972,6 +2994,66 @@ func _update_auto_right(delta: float) -> void:
 	elif _auto_right_elapsed >= _auto_right_seconds:
 		print("AUTO_RIGHT_PASS seconds=", _auto_right_elapsed, " min_y=", _minimum_player_y, " position=", _player.global_position)
 		get_tree().quit(0)
+
+
+func _start_unit_a_reference_video() -> void:
+	_auto_unit_a_reference_elapsed = 0.0
+	_auto_unit_a_reference_phase = 0
+	_auto_unit_a_reference_index = 0
+	_auto_unit_a_reference_waypoints = [
+		Vector3(-8.78, 0.08, -4.82),
+		Vector3(-8.66, 0.08, -3.34),
+		Vector3(-8.60, 0.08, -2.50),
+		Vector3(-8.58, 0.08, -1.46),
+		Vector3(-7.66, 0.08, -1.26),
+		Vector3(-6.84, 0.08, -1.20)
+	]
+	if _ear_room_door != null and _ear_room_door.has_method("close"):
+		_ear_room_door.close(true)
+	if _ear_room_door_prompt != null:
+		_ear_room_door_prompt.visible = false
+	_player.speed = _auto_speed_override if _auto_speed_override > 0.0 else 1.18
+	_set_player_position(_auto_unit_a_reference_waypoints[0])
+	_force_active_room(&"EarRoom")
+	if _camera_rig != null:
+		_camera_rig.camera_size = 5.65
+		_camera_rig.target_camera_size = 5.65
+		_camera_rig.camera_distance = 11.5
+		_camera_rig.follow_player(_player, true)
+	_player.clear_forced_move_direction()
+	print("UNIT_A_REFERENCE_VIDEO_START")
+
+
+func _update_unit_a_reference_video(delta: float) -> void:
+	_auto_unit_a_reference_elapsed += delta
+	if _auto_unit_a_reference_elapsed < 1.15:
+		_player.clear_forced_move_direction()
+		return
+	if _auto_unit_a_reference_phase == 0:
+		if _ear_room_door != null and _ear_room_door.has_method("open"):
+			_ear_room_door.open(false)
+		_auto_unit_a_reference_phase = 1
+		_player.clear_forced_move_direction()
+		return
+	if _auto_unit_a_reference_elapsed < 2.05:
+		_player.clear_forced_move_direction()
+		return
+
+	if _auto_unit_a_reference_index >= _auto_unit_a_reference_waypoints.size() - 1:
+		_player.clear_forced_move_direction()
+		if _auto_unit_a_reference_elapsed >= 12.2:
+			print("UNIT_A_REFERENCE_VIDEO_DONE position=", _player.global_position)
+			get_tree().quit(0)
+		return
+
+	var target := _auto_unit_a_reference_waypoints[_auto_unit_a_reference_index + 1]
+	var to_target := target - _player.global_position
+	to_target.y = 0.0
+	if to_target.length() < 0.20:
+		_auto_unit_a_reference_index += 1
+		_player.clear_forced_move_direction()
+		return
+	_player.set_forced_move_direction(to_target.normalized())
 
 
 func _start_auto_route() -> void:
