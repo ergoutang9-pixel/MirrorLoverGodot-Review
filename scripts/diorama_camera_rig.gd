@@ -7,10 +7,10 @@ const CITY_OVERVIEW_EXTERIOR := &"CITY_OVERVIEW_EXTERIOR"
 const CINEMATIC_OVERRIDE := &"CINEMATIC_OVERRIDE"
 
 @export var camera: Camera3D
-@export var fixed_rotation_degrees := Vector3(-46.0, 42.0, 0.0)
-@export var camera_distance := 18.0
+@export var fixed_rotation_degrees := Vector3(-36.6, 41.5, 0.0)
+@export var camera_distance := 16.0
 @export var follow_smoothing := 0.36
-@export var camera_size := 9.6
+@export var camera_size := 9.2
 @export var lock_camera_scale := true
 @export var camera_policy: StringName = CHARACTER_FOLLOW_INTERIOR
 @export var min_zoom := 6.2
@@ -30,10 +30,10 @@ const CINEMATIC_OVERRIDE := &"CINEMATIC_OVERRIDE"
 
 var active_zone := StringName()
 var manual_input_enabled := true
-var yaw_degrees := 42.0
-var pitch_degrees := -46.0
-var target_yaw_degrees := 42.0
-var target_camera_size := 9.6
+var yaw_degrees := 41.5
+var pitch_degrees := -36.6
+var target_yaw_degrees := 41.5
+var target_camera_size := 9.2
 var pan_offset := Vector3.ZERO
 var shake_offset := Vector3.ZERO
 var composition_hint := Vector3.ZERO

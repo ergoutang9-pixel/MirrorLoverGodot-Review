@@ -1406,10 +1406,10 @@ func _make_player() -> DioramaPlayer:
 func _make_camera_rig() -> DioramaCameraRig:
 	var rig := CAMERA_RIG_SCRIPT.new() as DioramaCameraRig
 	rig.name = "CameraRig"
-	rig.fixed_rotation_degrees = Vector3(-42.0, 42.0, 0.0)
-	rig.camera_distance = 11.5
+	rig.fixed_rotation_degrees = Vector3(-36.6, 41.5, 0.0)
+	rig.camera_distance = 16.0
 	rig.follow_smoothing = 0.32
-	rig.camera_size = 5.65
+	rig.camera_size = 9.2
 	rig.lock_camera_scale = true
 
 	var camera := Camera3D.new()
@@ -3016,9 +3016,9 @@ func _start_unit_a_reference_video() -> void:
 	_set_player_position(_auto_unit_a_reference_waypoints[0])
 	_force_active_room(&"EarRoom")
 	if _camera_rig != null:
-		_camera_rig.camera_size = 5.65
-		_camera_rig.target_camera_size = 5.65
-		_camera_rig.camera_distance = 11.5
+		_camera_rig.camera_size = 9.2
+		_camera_rig.target_camera_size = 9.2
+		_camera_rig.camera_distance = 16.0
 		_camera_rig.follow_player(_player, true)
 	_player.clear_forced_move_direction()
 	print("UNIT_A_REFERENCE_VIDEO_START")
